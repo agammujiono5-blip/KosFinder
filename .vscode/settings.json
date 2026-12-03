@@ -1,0 +1,7 @@
+{
+  "dart.flutterSdkPath": "/opt/homebrew/share/flutter",
+  "dart.sdkPath": "/opt/homebrew/share/flutter/bin/cache/dart-sdk",
+  "dart.debugExternalPackageLibraries": false,
+  "dart.debugSdkLibraries": false,
+  "java.configuration.updateBuildConfiguration": "interactive"
+}

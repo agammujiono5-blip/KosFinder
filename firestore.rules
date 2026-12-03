@@ -1,0 +1,50 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ------------------------------------------------------------------
+    // Koleksi `users` (profil pengguna)
+    // - Siapa pun yang sudah login boleh MEMBACA (daftar pemilik kos/kontak).
+    // - Hanya pemilik dokumen (uid == auth.uid) yang boleh mengubah/menghapus.
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null
+                                    && request.auth.uid == uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Koleksi `kos` (data kos)
+    // - Semua pengguna login boleh membaca.
+    // - Pemilik (field ownerId == auth.uid) yang boleh mengubah/menghapus.
+    // - Dokumen baru wajib mencantumkan ownerId milik pembuat.
+    // ------------------------------------------------------------------
+    match /kos/{kosId} {
+      allow read: if request.auth != null;
+      // `telepon` dan `mapsUrl` divalidasi agar data kontak hasil isian form
+      // selalu bertipe teks (tombol Telepon/WhatsApp membutuhkannya).
+      allow create: if request.auth != null
+                    && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.telepon is string
+                    && request.resource.data.mapsUrl is string;
+      allow update: if request.auth != null
+                    && resource.data.ownerId == request.auth.uid
+                    && request.resource.data.ownerId == resource.data.ownerId
+                    && request.resource.data.telepon is string
+                    && request.resource.data.mapsUrl is string;
+      allow delete: if request.auth != null
+                    && resource.data.ownerId == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Subkoleksi `users/{uid}/favorites/{kosId}` (Job 10)
+    // - Setiap pengguna hanya bisa membaca dan mengubah daftar favoritnya.
+    // ------------------------------------------------------------------
+    match /users/{uid}/favorites/{kosId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == uid;
+    }
+
+    // Selain aturan di atas ditolak (aturan default Firestore).
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flutter: iPhone 17 Pro (iOS Simulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterSdkPath": "/opt/homebrew/share/flutter",
+      "deviceId": "A813105F-4E81-4739-BB1C-52229FB77164",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Flutter: pilih device",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterSdkPath": "/opt/homebrew/share/flutter",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "Flutter: Attach",
+      "request": "attach",
+      "type": "dart"
+    }
+  ]
+}

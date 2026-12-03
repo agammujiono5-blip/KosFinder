@@ -1,0 +1,57 @@
+name: kosfinder
+description: "KosFinder: Kos Sekitar Kampus - proyek akhir TIN6145."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # Firebase (BaaS: Authentication + Cloud Firestore)
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+
+  # State management lintas halaman
+  provider: ^6.1.5+1
+
+  # Penyimpanan lokal
+  shared_preferences: ^2.5.6
+  sqflite: ^2.4.6
+  path: ^1.9.1
+
+  # REST API (Nominatim OpenStreetMap)
+  http: ^1.6.0
+
+  # Job 7: implicit intent
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  app_links: ^7.2.2
+
+  # Tema
+  google_fonts: ^8.2.1
+
+  # Format tanggal/harga
+  intl: ^0.20.3
+
+  # Konfigurasi API dari file .env (lihat .env.example)
+  flutter_dotenv: ^6.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Salin .env.example menjadi .env lalu isi nilainya.
+  # .env sengaja tidak di-commit (lihat .gitignore).
+  assets:
+    - .env
