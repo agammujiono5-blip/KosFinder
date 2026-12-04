@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/favorite_provider.dart';
 import '../providers/kos_provider.dart';
 import '../routes.dart';
+import '../screens/home_screen.dart' show HomeScreenArgs;
 import '../widgets/brand_logo.dart';
 import '../widgets/user_avatar.dart';
 
@@ -109,12 +110,18 @@ class AppDrawer extends StatelessWidget {
                     onTap: () => _ke(context, AppRoutes.profile),
                   ),
                   const Divider(indent: 20, endIndent: 20),
+                  // "Cari Kos": buka Beranda dalam mode pencarian — kolom cari
+                  // langsung fokus dan chip kategori (Putra/Putri/Campur)
+                  // tersedia di bawahnya.
                   _DrawerItem(
-                    icon: Icons.add_home_rounded,
-                    label: 'Tambah Kos',
+                    icon: Icons.search_rounded,
+                    label: 'Cari Kos',
                     onTap: () {
                       Navigator.of(context).pop();
-                      Navigator.of(context).pushNamed(AppRoutes.form);
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.home,
+                        arguments: const HomeScreenArgs(mulaiCari: true),
+                      );
                     },
                   ),
                 ],

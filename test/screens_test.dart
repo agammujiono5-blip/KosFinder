@@ -6,6 +6,7 @@ import 'package:kosfinder/models/kos.dart';
 import 'package:kosfinder/models/kos_filter.dart';
 import 'package:kosfinder/providers/kos_provider.dart';
 import 'package:kosfinder/screens/filter_screen.dart';
+import 'package:kosfinder/screens/home_screen.dart' show HomeScreenArgs;
 import 'package:kosfinder/screens/login_screen.dart';
 import 'package:kosfinder/screens/search_location_screen.dart';
 import 'package:kosfinder/services/geocoding_service.dart';
@@ -111,6 +112,26 @@ void main() {
 
     expect(find.text('Email wajib diisi'), findsOneWidget);
     expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
+
+    // Tanpa panah "kembali": login adalah titik awal aplikasi.
+    expect(find.byTooltip('Kembali'), findsNothing);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+  });
+
+  testWidgets('Beranda menerima argumen Cari Kos (kategori awal)', (
+    WidgetTester tester,
+  ) async {
+    // Hanya memastikan argumen route dikenali dan default aman.
+    const HomeScreenArgs kosong = HomeScreenArgs();
+    expect(kosong.mulaiCari, isFalse);
+    expect(kosong.kategori, isNull);
+
+    const HomeScreenArgs cari = HomeScreenArgs(
+      mulaiCari: true,
+      kategori: 'Putri',
+    );
+    expect(cari.mulaiCari, isTrue);
+    expect(cari.kategori, 'Putri');
   });
 
   testWidgets('Filter mengembalikan KosFilter lewat Navigator.pop', (

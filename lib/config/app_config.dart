@@ -112,14 +112,14 @@ class AppConfig {
   static String get firebaseAndroidApiKey =>
       _baca('FIREBASE_ANDROID_API_KEY', '');
 
-  static String get firebaseAndroidAppId => _baca('FIREBASE_ANDROID_APP_ID', '');
+  static String get firebaseAndroidAppId =>
+      _baca('FIREBASE_ANDROID_APP_ID', '');
 
   static String get firebaseIosApiKey => _baca('FIREBASE_IOS_API_KEY', '');
 
   static String get firebaseIosAppId => _baca('FIREBASE_IOS_APP_ID', '');
 
-  static String get firebaseIosBundleId =>
-      _baca('FIREBASE_IOS_BUNDLE_ID', '');
+  static String get firebaseIosBundleId => _baca('FIREBASE_IOS_BUNDLE_ID', '');
 
   /// ID dokumen demo yang dipakai saat mode tanpa Firebase aktif.
   static const String demoOwnerId = 'demo-owner';

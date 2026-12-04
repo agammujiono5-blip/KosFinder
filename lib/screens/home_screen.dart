@@ -26,15 +26,34 @@ import '../widgets/user_avatar.dart';
 /// 4. Banner maroon "Kos Terdekat dari Kampus" (tombol muat ulang)
 /// 5. Daftar kos (Job 6: ListView + KosCard)
 /// 6. Tombol filter -> halaman Filter
+///
+/// Mode "Cari Kos" (dibuka dari drawer): argumen [HomeScreenArgs] membuat
+/// kolom cari langsung fokus dan kategori awal langsung terpilih.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.args});
+
+  /// Argumen opsional dari route (mis. dari menu "Cari Kos" di drawer).
+  final HomeScreenArgs? args;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// Argumen route Beranda.
+class HomeScreenArgs {
+  const HomeScreenArgs({this.mulaiCari = false, this.kategori});
+
+  /// `true` bila dibuka dari menu "Cari Kos": kolom cari langsung fokus.
+  final bool mulaiCari;
+
+  /// Kategori awal yang langsung diterapkan (mis. `Putra`). `null` atau
+  /// `Semua` berarti tidak mengubah filter kategori.
+  final String? kategori;
+}
+
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _cariController = TextEditingController();
+  final FocusNode _cariFocus = FocusNode();
   String _kataKunci = '';
 
   /// Penanda agar SnackBar mode lokal tidak muncul berulang.
@@ -59,16 +78,35 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     // Muat saat pertama kali: cache dulu, lalu Firestore realtime.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!context.mounted) return;
+      if (!mounted) return;
+      await _terapkanArgumen();
+      if (!mounted) return;
       await context.read<KosProvider>().muat(realtime: true);
-      if (!context.mounted) return;
+      if (!mounted) return;
       _peringatanModeLokal();
     });
+  }
+
+  /// Menerapkan argumen dari menu "Cari Kos" (kategori awal + fokus kolom).
+  Future<void> _terapkanArgumen() async {
+    final HomeScreenArgs? args = widget.args;
+    if (args == null) return;
+
+    final String? kategori = args.kategori;
+    if (kategori != null && kategori != 'Semua') {
+      final KosProvider kos = context.read<KosProvider>();
+      await kos.terapkanFilter(kos.filter.copyWith(kategori: kategori));
+    }
+
+    if (args.mulaiCari && mounted) {
+      _cariFocus.requestFocus();
+    }
   }
 
   @override
   void dispose() {
     _cariController.dispose();
+    _cariFocus.dispose();
     super.dispose();
   }
 
@@ -230,6 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _KolomCari(
               controller: _cariController,
+              focusNode: _cariFocus,
               onChanged: (String nilai) => setState(() => _kataKunci = nilai),
               onClear: () {
                 _cariController.clear();
@@ -391,6 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
 class _KolomCari extends StatelessWidget {
   const _KolomCari({
     required this.controller,
+    required this.focusNode,
     required this.onChanged,
     required this.onClear,
     required this.onFilter,
@@ -398,6 +438,7 @@ class _KolomCari extends StatelessWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
   final VoidCallback onFilter;
@@ -410,6 +451,7 @@ class _KolomCari extends StatelessWidget {
         Expanded(
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             onChanged: onChanged,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(

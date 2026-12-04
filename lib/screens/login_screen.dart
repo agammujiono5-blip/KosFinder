@@ -141,7 +141,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final Color warnaLatar = gelap ? AppColors.darkBackground : AppColors.white;
 
     return AuthScaffold(
-      showBackButton: true,
+      // Tanpa panah kembali: login adalah titik awal; keluar lewat tombol
+      // back sistem, daftar lewat tombol "Belum punya akun? Daftar".
+      showBackButton: false,
       // Judul juga dipakai sebagai label aksesibilitas halaman.
       title: 'Selamat Datang Kembali',
       subtitle: 'Masuk untuk melihat kos di sekitar kampusmu.',

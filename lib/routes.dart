@@ -57,7 +57,12 @@ class AppRoutes {
       case register:
         return _material(const RegisterScreen(), settings);
       case home:
-        return _material(const HomeScreen(), settings);
+        // Argumen opsional: HomeScreenArgs (menu "Cari Kos" di drawer).
+        final Object? argHome = settings.arguments;
+        return _material(
+          HomeScreen(args: argHome is HomeScreenArgs ? argHome : null),
+          settings,
+        );
       case favorites:
         return _material(const FavoritesScreen(), settings);
       case gantiLokasi:
