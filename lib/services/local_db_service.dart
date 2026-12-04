@@ -17,7 +17,30 @@ class LocalDbService {
   static const String _namaDb = 'kosfinder.db';
 
   /// Versi 2: kolom `website_url` diganti `telepon` + `maps_url`.
-  static const int _versiDb = 2;
+  /// Versi 3: membangun ulang tabel `kos` agar kolom `website_url` (NOT NULL,
+  ///          tak lagi dipakai model) benar-benar hilang. SQLite tidak bisa
+  ///          `DROP COLUMN` pada kolom NOT NULL di semua versi, jadi tabel
+  ///          dibuat ulang lalu datanya disalin.
+  static const int _versiDb = 3;
+
+  /// DDL tabel `kos` versi terbaru.
+  static const String _buatTabelKos = '''
+    CREATE TABLE kos (
+      id TEXT PRIMARY KEY,
+      nama TEXT NOT NULL,
+      harga INTEGER NOT NULL,
+      alamat TEXT NOT NULL,
+      lat REAL NOT NULL,
+      lng REAL NOT NULL,
+      fasilitas TEXT NOT NULL,
+      kategori TEXT NOT NULL,
+      foto_url TEXT NOT NULL,
+      telepon TEXT NOT NULL DEFAULT '',
+      maps_url TEXT NOT NULL DEFAULT '',
+      owner_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )
+  ''';
 
   Database? _db;
 
@@ -31,23 +54,7 @@ class LocalDbService {
       p.join(folder, _namaDb),
       version: _versiDb,
       onCreate: (Database db, int versi) async {
-        await db.execute('''
-          CREATE TABLE kos (
-            id TEXT PRIMARY KEY,
-            nama TEXT NOT NULL,
-            harga INTEGER NOT NULL,
-            alamat TEXT NOT NULL,
-            lat REAL NOT NULL,
-            lng REAL NOT NULL,
-            fasilitas TEXT NOT NULL,
-            kategori TEXT NOT NULL,
-            foto_url TEXT NOT NULL,
-            telepon TEXT NOT NULL DEFAULT '',
-            maps_url TEXT NOT NULL DEFAULT '',
-            owner_id TEXT NOT NULL,
-            created_at INTEGER NOT NULL
-          )
-        ''');
+        await db.execute(_buatTabelKos);
         await db.execute('''
           CREATE TABLE favorites (
             kos_id TEXT PRIMARY KEY,
@@ -57,17 +64,52 @@ class LocalDbService {
       },
       // Migrasi database lama di perangkat pengguna tanpa menghapus cache.
       onUpgrade: (Database db, int lama, int baru) async {
-        if (lama < 2) {
-          await db.execute(
-            "ALTER TABLE kos ADD COLUMN telepon TEXT NOT NULL DEFAULT ''",
-          );
-          await db.execute(
-            "ALTER TABLE kos ADD COLUMN maps_url TEXT NOT NULL DEFAULT ''",
-          );
+        if (lama < 3) {
+          // Tabel lama bisa (a) v1 tanpa telepon/maps_url, atau (b) v2 yang
+          // sudah punya keduanya tetapi masih menyisakan `website_url`.
+          // Bangun ulang tabel dengan skema terbaru, lalu salin kolom yang
+          // memang ada agar cache tidak hilang.
+          final Set<String> kolomLama = await _namaKolom(db, 'kos');
+          final String kolomHasil = <String>[
+            'id',
+            'nama',
+            'harga',
+            'alamat',
+            'lat',
+            'lng',
+            'fasilitas',
+            'kategori',
+            'foto_url',
+            if (kolomLama.contains('telepon')) 'telepon' else "'' AS telepon",
+            if (kolomLama.contains('maps_url'))
+              'maps_url'
+            else
+              "'' AS maps_url",
+            'owner_id',
+            'created_at',
+          ].join(', ');
+
+          await db.execute('ALTER TABLE kos RENAME TO kos_lama');
+          await db.execute(_buatTabelKos);
+          await db.execute('''
+            INSERT OR REPLACE INTO kos (id, nama, harga, alamat, lat, lng,
+              fasilitas, kategori, foto_url, telepon, maps_url, owner_id,
+              created_at)
+            SELECT $kolomHasil FROM kos_lama
+          ''');
+          await db.execute('DROP TABLE kos_lama');
         }
       },
     );
     return _db!;
+  }
+
+  /// Daftar nama kolom sebuah tabel (dipakai saat migrasi).
+  static Future<Set<String>> _namaKolom(Database db, String tabel) async {
+    final List<Map<String, Object?>> info = await db.rawQuery(
+      'PRAGMA table_info($tabel)',
+    );
+    return info.map((Map<String, Object?> k) => k['name'].toString()).toSet();
   }
 
   /// Menyalin seluruh hasil Firestore ke cache.
