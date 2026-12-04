@@ -9,7 +9,7 @@ import 'kos_card.dart';
 /// Kartu kos untuk Beranda (Job 6: custom widget dipakai ulang).
 ///
 /// Layout:
-/// - Stack: foto besar + badge harga (kiri atas) + tombol favorit (kanan atas)
+/// - Stack: foto besar + badge harga (kiri atas) + tombol simpan (kanan atas)
 /// - Row: nama kos + harga
 /// - Row: lokasi + kategori
 /// - Wrap: maksimal 3 fasilitas sebagai chip kecil
@@ -17,13 +17,21 @@ class KosCard extends StatelessWidget {
   const KosCard({
     super.key,
     required this.kos,
-    this.isFavorit = false,
-    this.onToggleFavorit,
+    this.isDisimpan = false,
+    this.onToggleSimpan,
+    this.onLihatSimpanan,
   });
 
   final Kos kos;
-  final bool isFavorit;
-  final VoidCallback? onToggleFavorit;
+
+  /// `true` bila kos sudah ada di "Kos yang Saya Simpan".
+  final bool isDisimpan;
+
+  /// Menambah/menghapus kos dari "Kos yang Saya Simpan".
+  final VoidCallback? onToggleSimpan;
+
+  /// Membuka daftar "Kos yang Saya Simpan" (dipakai tombol "Lihat").
+  final VoidCallback? onLihatSimpanan;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +44,7 @@ class KosCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Stack menumpuk foto, badge harga, dan tombol favorit.
+            // Stack menumpuk foto, badge harga, dan tombol simpan.
             Stack(
               children: [
                 AspectRatio(
@@ -75,19 +83,73 @@ class KosCard extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.92),
                     shape: const CircleBorder(),
                     child: IconButton(
-                      tooltip: isFavorit
-                          ? 'Hapus dari favorit'
-                          : 'Tambah ke favorit',
-                      onPressed: onToggleFavorit,
+                      tooltip: isDisimpan
+                          ? 'Hapus dari Kos yang Saya Simpan'
+                          : 'Simpan kos ini',
+                      onPressed: onToggleSimpan,
                       icon: Icon(
-                        isFavorit
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
+                        isDisimpan
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
                         color: AppColors.coral,
                       ),
                     ),
                   ),
                 ),
+                // Konfirmasi singkat setelah kos disimpan, dengan pintasan
+                // ke halaman "Kos yang Saya Simpan".
+                if (isDisimpan)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 10,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.bookmark_added_rounded,
+                            size: 16,
+                            color: AppColors.coralDark,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Tersimpan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.coralDark,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: onLihatSimpanan,
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              minimumSize: const Size(0, 30),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              foregroundColor: AppColors.coralDark,
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: const Text('Lihat'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
             Padding(

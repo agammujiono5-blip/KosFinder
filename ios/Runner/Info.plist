@@ -40,7 +40,27 @@
 				<string>kosfinder</string>
 			</array>
 		</dict>
+		<!-- Job 9: callback login Facebook (fb<FACEBOOK_APP_ID>).
+		     Ganti nilai di bawah dengan App ID Facebook milikmu. -->
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.kosfinder.facebook</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fb000000000000000</string>
+			</array>
+		</dict>
 	</array>
+	<!-- Job 9: wajib agar Facebook Auth bisa menyimpan sesi login. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>fbapi</string>
+		<string>fb-messenger-share-api</string>
+		<string>fbauth2</string>
+		<string>fbshareextension</string>
+	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Digunakan untuk mengamankan data login kamu.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

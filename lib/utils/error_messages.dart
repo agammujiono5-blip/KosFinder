@@ -41,6 +41,17 @@ class ErrorMessages {
         return 'Tidak ada koneksi internet.';
       case 'requires-recent-login':
         return 'Silakan masuk ulang sebelum melakukan tindakan ini.';
+      case 'account-exists-with-different-credential':
+        return 'Email ini sudah terdaftar dengan cara masuk lain. Gunakan '
+            'metode yang sama seperti saat mendaftar.';
+      case 'operation-not-allowed':
+        return 'Metode login ini belum diaktifkan di Firebase Console.';
+      case 'popup-closed-by-user':
+      case 'cancelled':
+      case 'web-context-cancelled':
+        return 'Login dibatalkan.';
+      case 'credential-already-in-use':
+        return 'Akun ini sudah terhubung ke pengguna lain.';
       default:
         return 'Autentikasi gagal ($kode).';
     }

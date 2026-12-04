@@ -66,6 +66,27 @@
                     android:scheme="kosfinder"
                     android:host="kos"/>
             </intent-filter>
+
+            <!-- Callback OAuth 2.0 login X (Job 9). Harus sama dengan
+                 X_CALLBACK_URL di .env, mis. https://kosfinder.app/auth/x-callback -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="kosfinder.app"
+                    android:pathPrefix="/auth/x-callback"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="kosfinder"
+                    android:host="auth"
+                    android:pathPrefix="/x-callback"/>
+            </intent-filter>
         </activity>
 
         <!-- Don't delete the meta-data below.

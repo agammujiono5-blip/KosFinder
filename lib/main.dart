@@ -14,8 +14,6 @@ import 'services/deep_link_service.dart';
 import 'services/navigation_service.dart';
 import 'services/prefs_service.dart';
 
-/// Navigator global: dipakai app_links untuk membuka Detail Kos dari link
-/// meskipun pengguna sedang berada di halaman mana pun.
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {

@@ -8,6 +8,7 @@ import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/local_db_service.dart';
 import '../services/prefs_service.dart';
+import '../services/social_auth_service.dart';
 import '../utils/error_messages.dart';
 
 /// Status autentikasi aplikasi.
@@ -22,9 +23,12 @@ enum AuthStatus { belumSiap, belumLogin, login }
 /// Fungsi mengembalikan `true` bila berhasil, sehingga UI tinggal mengecek
 /// `pesanError` untuk menampilkan alasannya.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({AuthService? service}) : _service = service ?? AuthService();
+  AuthProvider({AuthService? service, SocialAuthService? socialService})
+    : _service = service ?? AuthService(),
+      _social = socialService ?? SocialAuthService();
 
   final AuthService _service;
+  final SocialAuthService _social;
   StreamSubscription<User?>? _langganan;
 
   AuthStatus _status = AuthStatus.belumSiap;
@@ -140,6 +144,22 @@ class AuthProvider extends ChangeNotifier {
 
     // Cache milik pengguna sebelumnya dihapus agar tidak terbaca lagi.
     await LocalDbService.instance.bersihkan();
+  }
+
+  /// Login lewat Google, Facebook, X, atau Apple (Job 9).
+  ///
+  /// Setelah Firebase Auth berhasil, profil Firestore dipastikan ada
+  /// (dibuat otomatis pada login pertama), lalu sesi dibaca dari Auth.
+  Future<bool> loginSosial(ProviderSosial provider) async {
+    return _jalankan(() async {
+      await _social.login(provider);
+      await _social.pastikanProfil();
+      final User? user = _service.currentUser;
+      if (user == null) {
+        throw StateError('Login gagal: sesi Firebase tidak terbentuk.');
+      }
+      await _muatProfil(user.uid);
+    });
   }
 
   Future<bool> updateProfil({

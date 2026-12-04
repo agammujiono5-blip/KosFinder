@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 
-/// Gaya tampilan kartu yang dipakai ulang di Favorit dan Kos Saya.
+/// Gaya tampilan kartu yang dipakai ulang di Favorit dan Kos yang Saya Simpan.
 enum KosCardVariant {
   /// Kartu pink lembut dengan thumbnail (Favorit).
   pink,
 
-  /// Kartu putih dengan thumbnail dan aksi (Kos Saya).
+  /// Kartu putih dengan thumbnail dan aksi (Kos yang Saya Simpan).
   plain,
 }
 
 /// Kartu informasi satu kos.
 ///
-/// Job 6: custom widget yang dipakai ulang di Beranda, Favorit, dan Kos Saya.
+/// Job 6: custom widget yang dipakai ulang di Beranda, Favorit, dan
+/// Kos yang Saya Simpan.
 ///
 /// Layout memakai Row + Expanded + Image (thumbnail) sehingga teks panjang
 /// terpotong dengan ellipsis dan tidak pernah overflow.

@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
-import '../providers/kos_provider.dart';
+import '../providers/favorite_provider.dart';
 import '../providers/settings_provider.dart';
 import '../routes.dart';
 import '../widgets/app_drawer.dart';
@@ -12,7 +12,7 @@ import '../widgets/user_avatar.dart';
 /// Profil & Pengaturan (/profile) - Job 9, 10, 12.
 ///
 /// Isi: kartu profil coral, ringkasan statistik, menu (Kelola Akun,
-/// Kos Saya, Favorit, Tema Terang/Gelap, Keluar).
+/// Kos yang Saya Simpan, Favorit, Tema Terang/Gelap, Keluar).
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -62,8 +62,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuthProvider auth = context.watch<AuthProvider>();
     final SettingsProvider settings = context.watch<SettingsProvider>();
-    final KosProvider kos = context.watch<KosProvider>();
-    final int jumlahKosSaya = kos.milik(auth.uid ?? '').length;
+    final int jumlahSimpanan = context.watch<FavoriteProvider>().jumlah;
 
     return Scaffold(
       drawer: const AppDrawer(),
@@ -118,7 +117,10 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      _Statistik(label: 'Kos saya', nilai: '$jumlahKosSaya'),
+                      _Statistik(
+                        label: 'Kos disimpan',
+                        nilai: '$jumlahSimpanan',
+                      ),
                       const SizedBox(width: 10),
                       _Statistik(
                         label: 'Kampus',
@@ -142,15 +144,15 @@ class ProfileScreen extends StatelessWidget {
             ),
             const _JudulMenu('Aktivitas'),
             _MenuTile(
-              icon: Icons.maps_home_work_rounded,
-              label: 'Kos Saya',
-              subtitle: 'Kelola kos yang kamu unggah',
+              icon: Icons.bookmark_rounded,
+              label: 'Kos yang Saya Simpan',
+              subtitle: 'Lihat dan kelola kos yang kamu simpan',
               onTap: () => Navigator.of(context).pushNamed(AppRoutes.myKos),
             ),
             _MenuTile(
               icon: Icons.favorite_rounded,
               label: 'Favorit',
-              subtitle: 'Kos yang kamu simpan',
+              subtitle: 'Kos yang kamu tandai dengan hati',
               onTap: () => Navigator.of(context).pushNamed(AppRoutes.favorites),
             ),
 

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../config/app_theme.dart';
 import '../models/kos.dart';
 import '../providers/favorite_provider.dart';
+import '../routes.dart';
 import '../services/intent_service.dart';
 import '../services/intent_result.dart';
 import '../utils/formatters.dart';
@@ -49,16 +50,25 @@ class DetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(dariLink ? 'Detail dari Link' : 'Detail Kos'),
         actions: [
+          // Simpan ke "Kos yang Saya Simpan" (ikon bookmark).
           IconButton(
-            tooltip: isFavorit ? 'Hapus dari favorit' : 'Tambah ke favorit',
+            tooltip: isFavorit
+                ? 'Hapus dari Kos yang Saya Simpan'
+                : 'Simpan kos ini',
             onPressed: () => _ubahFavorit(context),
             icon: Icon(
               isFavorit
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_border_rounded,
               color: AppColors.coral,
             ),
           ),
+          if (isFavorit)
+            IconButton(
+              tooltip: 'Lihat Kos yang Saya Simpan',
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.myKos),
+              icon: const Icon(Icons.arrow_forward_rounded),
+            ),
         ],
       ),
       body: SafeArea(
@@ -266,6 +276,7 @@ class DetailScreen extends StatelessWidget {
 
   Future<void> _ubahFavorit(BuildContext context) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final NavigatorState navigator = Navigator.of(context);
     final FavoriteProvider favorit = context.read<FavoriteProvider>();
     final bool kini = await favorit.toggle(kos);
 
@@ -273,11 +284,17 @@ class DetailScreen extends StatelessWidget {
       SnackBar(
         content: Text(
           favorit.pesanError != null
-              ? 'Favorit gagal diperbarui.'
+              ? 'Gagal memperbarui simpanan.'
               : kini
-              ? 'Ditambahkan ke favorit'
-              : 'Dihapus dari favorit',
+              ? 'Disimpan ke Kos yang Saya Simpan'
+              : 'Dihapus dari Kos yang Saya Simpan',
         ),
+        action: favorit.pesanError == null && kini
+            ? SnackBarAction(
+                label: 'Lihat',
+                onPressed: () => navigator.pushNamed(AppRoutes.myKos),
+              )
+            : null,
       ),
     );
   }

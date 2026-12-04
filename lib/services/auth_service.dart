@@ -93,6 +93,15 @@ class AuthService {
     return UserProfile.fromJson(<String, dynamic>{'uid': id, ...data});
   }
 
+  /// Menyimpan profil baru (dipakai login sosial saat dokumen belum ada).
+  Future<void> simpanProfil(UserProfile profil) async {
+    await _users.doc(profil.uid).set(profil.toMap());
+    final User? user = currentUser;
+    if (user != null && profil.nama.trim().isNotEmpty) {
+      await user.updateDisplayName(profil.nama.trim()).catchError((_) {});
+    }
+  }
+
   /// Memperbarui nama dan kampus pengguna.
   Future<void> updateProfil({
     required String nama,

@@ -2,27 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
-import '../config/firebase_config.dart';
 import '../models/kos.dart';
-import '../providers/auth_provider.dart';
+import '../providers/favorite_provider.dart';
 import '../providers/kos_provider.dart';
 import '../routes.dart';
+import '../screens/home_screen.dart' show HomeScreenArgs;
 import '../utils/error_messages.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/kos_card.dart';
 import '../widgets/state_views.dart';
 
-/// Kos Saya (/my-kos) - daftar kos milik pengguna dengan aksi ubah/hapus.
+/// Kos yang Saya Simpan (/my-kos) - daftar kos yang disimpan pengguna.
 ///
-/// CRUD lengkap: tambah lewat tombol + (FAB) atau empty state, lihat (ketuk
-/// kartu), ubah lewat ikon pensil, hapus lewat ikon tempat sampah + konfirmasi.
+/// Kos disimpan lewat ikon hati di Beranda/Detail. Di halaman ini pengguna
+/// bisa melihat kembali simpanannya, mencarinya, dan menghapusnya dari
+/// daftar simpanan (dengan konfirmasi).
 ///
 /// Fitur halaman:
-/// - Sinkronisasi realtime + pull-to-refresh.
+/// - Sinkronisasi + pull-to-refresh.
 /// - Status offline ("dari cache lokal") dan error jaringan dengan tombol
-///   coba lagi (sebelumnya error hanya diam-diam menampilkan empty state).
-/// - Pencarian nama/alamat milik sendiri dan ringkasan jumlah + total harga.
+///   coba lagi.
+/// - Pencarian nama/alamat dan ringkasan jumlah + total harga simpanan.
 /// - Satu proses hapus pada satu waktu, dibatalkan bila pengguna keluar
 ///   halaman di tengah jalan.
 class MyKosScreen extends StatefulWidget {
@@ -48,9 +49,9 @@ class _MyKosScreenState extends State<MyKosScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final KosProvider kos = context.read<KosProvider>();
-      // Realtime agar kos yang ditambah dari perangkat lain langsung muncul.
-      if (kos.semua.isEmpty || !FirebaseSetup.siap) {
-        await kos.muat(realtime: FirebaseSetup.siap);
+      // Pastikan daftar kos tersedia untuk dicocokkan dengan ID simpanan.
+      if (kos.semua.isEmpty) {
+        await kos.muat();
       }
       if (!mounted) return;
       setState(() => _muatPertama = false);
@@ -63,12 +64,11 @@ class _MyKosScreenState extends State<MyKosScreen> {
     super.dispose();
   }
 
-  /// Daftar milik pengguna, disaring dengan kata kunci pencarian.
-  List<Kos> _daftarTampil(KosProvider kos, String uid) {
-    final List<Kos> milik = kos.milik(uid);
+  /// Daftar kos simpanan, disaring dengan kata kunci pencarian.
+  List<Kos> _daftarTampil(List<Kos> simpanan) {
     final String kunci = _kataKunci.trim().toLowerCase();
-    if (kunci.isEmpty) return milik;
-    return milik
+    if (kunci.isEmpty) return simpanan;
+    return simpanan
         .where(
           (Kos item) =>
               item.nama.toLowerCase().contains(kunci) ||
@@ -77,29 +77,21 @@ class _MyKosScreenState extends State<MyKosScreen> {
         .toList(growable: false);
   }
 
-  Future<void> _bukaForm([Kos? kos]) async {
-    // Mengembalikan true bila data tersimpan (Job 8: kembali ke halaman).
-    final bool? tersimpan = await Navigator.of(context)
-        .pushNamed<bool>(AppRoutes.form, arguments: kos);
-
-    if (tersimpan == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            kos == null ? 'Kos baru ditambahkan' : 'Kos diperbarui',
-          ),
-        ),
-      );
-    }
+  /// Buka Beranda dalam mode pencarian untuk menambah simpanan baru.
+  void _cariKosBaru() {
+    Navigator.of(context).pushNamed(
+      AppRoutes.home,
+      arguments: const HomeScreenArgs(mulaiCari: true),
+    );
   }
 
   Future<void> _hapus(Kos kos) async {
     final bool? yakin = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: const Text('Hapus kos ini?'),
+        title: const Text('Hapus dari simpanan?'),
         content: Text(
-          '${kos.nama} akan dihapus permanen dari Firestore dan cache lokal.',
+          '${kos.nama} akan dihapus dari daftar kos yang kamu simpan.',
         ),
         actions: [
           TextButton(
@@ -121,19 +113,23 @@ class _MyKosScreenState extends State<MyKosScreen> {
 
     setState(() => _menghapus = true);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final KosProvider provider = context.read<KosProvider>();
+    final FavoriteProvider favorit = context.read<FavoriteProvider>();
 
     try {
-      await provider.hapus(kos.id);
-      messenger.showSnackBar(
-        SnackBar(content: Text('${kos.nama} berhasil dihapus')),
-      );
-    } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Gagal menghapus: ${ErrorMessages.from(error)}'),
-        ),
-      );
+      await favorit.toggle(kos);
+      if (favorit.pesanError != null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Gagal menghapus: ${ErrorMessages.from(favorit.pesanError!)}',
+            ),
+          ),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text('${kos.nama} dihapus dari simpanan')),
+        );
+      }
     } finally {
       // Halaman bisa sudah ditutup saat permintaan berjalan.
       if (mounted) setState(() => _menghapus = false);
@@ -154,16 +150,15 @@ class _MyKosScreenState extends State<MyKosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AuthProvider auth = context.watch<AuthProvider>();
     final KosProvider kos = context.watch<KosProvider>();
-    final String uid = auth.uid ?? '';
-    final List<Kos> semuaMilik = kos.milik(uid);
-    final List<Kos> tampil = _daftarTampil(kos, uid);
+    final FavoriteProvider favorit = context.watch<FavoriteProvider>();
+    final List<Kos> simpanan = favorit.daftarKos(kos.semua);
+    final List<Kos> tampil = _daftarTampil(simpanan);
 
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(
-        title: const Text('Kos Saya'),
+        title: const Text('Kos yang Saya Simpan'),
         actions: [
           IconButton(
             tooltip: 'Muat ulang',
@@ -173,27 +168,27 @@ class _MyKosScreenState extends State<MyKosScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _menghapus ? null : () => _bukaForm(),
+        onPressed: _menghapus ? null : _cariKosBaru,
         backgroundColor: AppColors.coral,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Tambah Kos'),
+        icon: const Icon(Icons.search_rounded),
+        label: const Text('Cari Kos'),
       ),
       body: SafeArea(
         child: Column(
           children: [
             if (_menghapus) const LinearProgressIndicator(),
-            if (kos.dariCache && semuaMilik.isNotEmpty)
+            if (kos.dariCache && simpanan.isNotEmpty)
               _InfoBanner(
                 icon: Icons.cloud_off_rounded,
                 teks: 'Menampilkan data dari cache lokal (offline).',
               ),
-            if (semuaMilik.isNotEmpty) _ringkasan(semuaMilik),
-            if (semuaMilik.isNotEmpty) _kolomCari(),
+            if (simpanan.isNotEmpty) _ringkasan(simpanan),
+            if (simpanan.isNotEmpty) _kolomCari(),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => _muatUlang(kos),
-                child: _isi(kos, semuaMilik, tampil),
+                child: _isi(kos, favorit, simpanan, tampil),
               ),
             ),
           ],
@@ -202,9 +197,9 @@ class _MyKosScreenState extends State<MyKosScreen> {
     );
   }
 
-  /// Ringkasan jumlah kos dan total pendapatan sewa per bulan.
-  Widget _ringkasan(List<Kos> milik) {
-    final int total = milik.fold<int>(
+  /// Ringkasan jumlah kos simpanan dan total sewa per bulan.
+  Widget _ringkasan(List<Kos> simpanan) {
+    final int total = simpanan.fold<int>(
       0,
       (int jumlah, Kos item) => jumlah + item.harga,
     );
@@ -219,7 +214,7 @@ class _MyKosScreenState extends State<MyKosScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.holiday_village_rounded, color: AppColors.maroon),
+          const Icon(Icons.bookmark_rounded, color: AppColors.maroon),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -227,12 +222,12 @@ class _MyKosScreenState extends State<MyKosScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${milik.length} kos terpasang',
+                  '${simpanan.length} kos disimpan',
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'Potensi sewa ${Formatters.rupiah(total)} /bulan',
+                  'Total sewa ${Formatters.rupiah(total)} /bulan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall
@@ -246,7 +241,7 @@ class _MyKosScreenState extends State<MyKosScreen> {
     );
   }
 
-  /// Kolom cari milik sendiri (nama / alamat).
+  /// Kolom cari kos simpanan (nama / alamat).
   Widget _kolomCari() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -255,7 +250,7 @@ class _MyKosScreenState extends State<MyKosScreen> {
         onChanged: (String nilai) => setState(() => _kataKunci = nilai),
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Cari kos saya',
+          hintText: 'Cari kos yang disimpan',
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: _cariController.text.isEmpty
               ? null
@@ -269,37 +264,43 @@ class _MyKosScreenState extends State<MyKosScreen> {
     );
   }
 
-  /// Urutan kondisi: loading -> error -> belum ada kos -> hasil cari kosong.
-  Widget _isi(KosProvider kos, List<Kos> semuaMilik, List<Kos> tampil) {
-    final bool sedangMuat = kos.memuat || _muatPertama;
+  /// Urutan kondisi: loading -> error -> belum ada simpanan -> hasil cari
+  /// kosong.
+  Widget _isi(
+    KosProvider kos,
+    FavoriteProvider favorit,
+    List<Kos> simpanan,
+    List<Kos> tampil,
+  ) {
+    final bool sedangMuat = kos.memuat || favorit.memuat || _muatPertama;
 
-    if (sedangMuat && semuaMilik.isEmpty) {
-      return const LoadingView(message: 'Memuat kos saya...');
+    if (sedangMuat && simpanan.isEmpty) {
+      return const LoadingView(message: 'Memuat kos simpanan...');
     }
 
     // Error hanya tampil bila memang tidak ada data untuk ditunjukkan;
     // jika cache tersedia, daftar tetap dipakai (banner offline sudah muncul).
-    if (kos.pesanError != null && semuaMilik.isEmpty) {
+    if (kos.pesanError != null && simpanan.isEmpty) {
       return ErrorView(
         message: kos.pesanError!,
         onRetry: () => _muatUlang(kos),
       );
     }
 
-    if (semuaMilik.isEmpty) {
+    if (simpanan.isEmpty) {
       // ListView agar pull-to-refresh tetap bisa dilakukan di layar kosong.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 40, bottom: 96),
         children: [
           EmptyView(
-            title: 'Belum ada kos yang kamu pasang',
+            title: 'Belum ada kos yang kamu simpan',
             message:
-                'Tambahkan kos pertamamu. Data akan tersimpan di Firestore '
-                'dan cache lokal.',
-            icon: Icons.add_home_work_rounded,
-            actionLabel: 'Tambah Kos',
-            onAction: () => _bukaForm(),
+                'Ketuk ikon hati pada kartu kos di Beranda untuk '
+                'menyimpannya di sini.',
+            icon: Icons.bookmark_border_rounded,
+            actionLabel: 'Cari Kos',
+            onAction: _cariKosBaru,
           ),
         ],
       );
@@ -312,7 +313,7 @@ class _MyKosScreenState extends State<MyKosScreen> {
         children: [
           EmptyView(
             title: 'Tidak ada kos yang cocok',
-            message: 'Tidak ada kos saya yang cocok dengan "$_kataKunci".',
+            message: 'Tidak ada kos simpanan yang cocok dengan "$_kataKunci".',
             icon: Icons.search_off_rounded,
             actionLabel: 'Hapus Pencarian',
             onAction: _hapusKataKunci,
@@ -346,37 +347,21 @@ class _MyKosScreenState extends State<MyKosScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                'Diunggah ${Formatters.tanggalRelatif(item.createdAt)}',
+                'Disimpan',
                 style: Theme.of(context).textTheme.labelSmall
                     ?.copyWith(color: AppColors.maroon),
               ),
             ),
           ),
-          // Dua aksi: ubah dan hapus.
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'Ubah kos',
-                visualDensity: VisualDensity.compact,
-                onPressed: _menghapus ? null : () => _bukaForm(item),
-                icon: const Icon(
-                  Icons.edit_rounded,
-                  color: AppColors.coral,
-                  size: 20,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Hapus kos',
-                visualDensity: VisualDensity.compact,
-                onPressed: _menghapus ? null : () => _hapus(item),
-                icon: const Icon(
-                  Icons.delete_rounded,
-                  color: AppColors.danger,
-                  size: 20,
-                ),
-              ),
-            ],
+          trailing: IconButton(
+            tooltip: 'Hapus dari simpanan',
+            visualDensity: VisualDensity.compact,
+            onPressed: _menghapus ? null : () => _hapus(item),
+            icon: const Icon(
+              Icons.delete_rounded,
+              color: AppColors.danger,
+              size: 20,
+            ),
           ),
         );
       },

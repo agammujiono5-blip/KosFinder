@@ -23,6 +23,10 @@ class AppColors {
   static const Color darkSurfaceAlt = Color(0xFF2E2627);
   static const Color darkText = Color(0xFFF6EFEF);
   static const Color darkTextMuted = Color(0xFFC9BBBC);
+
+  // Warna merek untuk tombol login sosial.
+  static const Color facebook = Color(0xFF1877F2);
+  static const Color xBlack = Color(0xFF111111);
 }
 
 /// Tema terpusat: satu sumber kebenaran untuk tampilan terang & gelap.

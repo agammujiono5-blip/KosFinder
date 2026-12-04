@@ -121,6 +121,39 @@ class AppConfig {
 
   static String get firebaseIosBundleId => _baca('FIREBASE_IOS_BUNDLE_ID', '');
 
+  // --- Login sosial (Job 9) ---
+
+  /// Client ID OAuth 2.0 tipe "iOS" dari Google Cloud Console.
+  ///
+  /// Dipakai google_sign_in di iOS. Buat client ID bertipe iOS dengan bundle
+  /// ID aplikasi (`FIREBASE_IOS_BUNDLE_ID`).
+  static String get googleClientId => _baca('GOOGLE_CLIENT_ID', '');
+
+  /// Client ID OAuth 2.0 tipe "Web application" dari Google Cloud Console.
+  ///
+  /// Dipakai sebagai `serverClientId` di Android agar Google mengembalikan ID
+  /// token yang bisa diverifikasi Firebase.
+  static String get googleServerClientId =>
+      _baca('GOOGLE_SERVER_CLIENT_ID', '');
+
+  /// App ID Facebook (dari Meta for Developers) dan nama skema URL-nya.
+  static String get facebookAppId => _baca('FACEBOOK_APP_ID', '');
+
+  /// Client ID aplikasi X (Twitter) untuk OAuth 2.0.
+  static String get xClientId => _baca('X_CLIENT_ID', '');
+
+  /// Client secret X hanya dipakai bila PKCE belum aktif di aplikasi X.
+  /// Untuk aplikasi "Native/Public" biarkan kosong.
+  static String get xClientSecret => _baca('X_CLIENT_SECRET', '');
+
+  /// Alamat callback OAuth X. Harus sama persis dengan yang didaftarkan di
+  /// portal developer X.
+  static String get xCallbackUrl =>
+      _baca('X_CALLBACK_URL', 'https://$deepLinkHost/auth/x-callback');
+
+  /// Service ID Sign in with Apple (bila memakai alur web di Android).
+  static String get appleServiceId => _baca('APPLE_SERVICE_ID', '');
+
   /// ID dokumen demo yang dipakai saat mode tanpa Firebase aktif.
   static const String demoOwnerId = 'demo-owner';
 

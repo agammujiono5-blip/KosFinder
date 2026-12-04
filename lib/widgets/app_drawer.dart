@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/favorite_provider.dart';
-import '../providers/kos_provider.dart';
 import '../routes.dart';
 import '../screens/home_screen.dart' show HomeScreenArgs;
 import '../widgets/brand_logo.dart';
@@ -12,8 +11,8 @@ import '../widgets/user_avatar.dart';
 
 /// Drawer navigasi cepat ke halaman utama (Job 8).
 ///
-/// Isi: profil singkat + pintasan Beranda, Favorit, Kos Saya, Profil,
-/// dan penambah kos. Gunakan `Navigator.pushReplacementNamed` untuk halaman
+/// Isi: profil singkat + pintasan Beranda, Favorit, Kos yang Saya Simpan,
+/// Profil. Gunakan `Navigator.pushReplacementNamed` untuk halaman
 /// yang sudah terbuka agar tumpukan halaman tidak menumpuk.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -22,10 +21,6 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuthProvider auth = context.watch<AuthProvider>();
     final int jumlahFavorit = context.watch<FavoriteProvider>().jumlah;
-    final int jumlahKosSaya = context
-        .watch<KosProvider>()
-        .milik(auth.uid ?? '')
-        .length;
 
     return Drawer(
       child: SafeArea(
@@ -99,9 +94,9 @@ class AppDrawer extends StatelessWidget {
                     onTap: () => _ke(context, AppRoutes.favorites),
                   ),
                   _DrawerItem(
-                    icon: Icons.maps_home_work_rounded,
-                    label: 'Kos Saya',
-                    badge: jumlahKosSaya,
+                    icon: Icons.bookmark_rounded,
+                    label: 'Kos yang Saya Simpan',
+                    badge: jumlahFavorit,
                     onTap: () => _ke(context, AppRoutes.myKos),
                   ),
                   _DrawerItem(

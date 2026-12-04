@@ -4,7 +4,7 @@ import '../config/app_theme.dart';
 
 /// Tampilan standar tiga kondisi data: loading, error, dan kosong.
 ///
-/// Supaya setiap halaman (Beranda, Favorit, Kos Saya, Cari Lokasi)
+/// Supaya setiap halaman (Beranda, Favorit, Kos yang Saya Simpan, Cari Lokasi)
 /// menampilkan status dengan gaya yang sama.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});

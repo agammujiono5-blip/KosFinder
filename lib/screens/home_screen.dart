@@ -140,12 +140,23 @@ class _HomeScreenState extends State<HomeScreen> {
       SnackBar(
         content: Text(
           kini
-              ? '${kos.nama} ditambahkan ke favorit'
-              : '${kos.nama} dihapus dari favorit',
+              ? '${kos.nama} disimpan ke Kos yang Saya Simpan'
+              : '${kos.nama} dihapus dari Kos yang Saya Simpan',
         ),
         duration: const Duration(seconds: 2),
+        action: kini
+            ? SnackBarAction(
+                label: 'Lihat',
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.myKos),
+              )
+            : null,
       ),
     );
+  }
+
+  void _bukaSimpanan() {
+    Navigator.of(context).pushNamed(AppRoutes.myKos);
   }
 
   Future<void> _ubahKategori(String kategori) async {
@@ -183,24 +194,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       drawer: const AppDrawer(),
-      // Akses cepat tambah kos (tombol melayang di tengah bottom nav
-      // ditambahkan pada tahap berikutnya; ini pintasan yang sama).
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'tambah-kos-beranda',
-        tooltip: 'Tambah kos',
-        onPressed: () async {
-          final bool? berhasil = await Navigator.of(context)
-              .pushNamed<bool>(AppRoutes.form);
-          if (berhasil == true && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Kos baru berhasil ditambahkan')),
-            );
-          }
-        },
-        backgroundColor: AppColors.coral,
-        foregroundColor: Colors.white,
-        child: const Icon(Icons.add_home_rounded),
-      ),
+      // Tanpa FAB tambah kos: aplikasi ini untuk pencari kos. Penambahan kos
+      // hanya akses pemilik/admin dan tidak ditampilkan di alur pengguna.
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(
@@ -353,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
           title: 'Belum ada kos',
           message:
               'Database masih kosong. Muat data contoh lewat tombol di '
-              'bawah ini, atau tambahkan kos pertama.',
+              'bawah ini, atau periksa koneksi lalu muat ulang.',
           icon: Icons.holiday_village_rounded,
           actionLabel: 'Muat Data Contoh',
           onAction: _seedContoh,
@@ -391,8 +386,9 @@ class _HomeScreenState extends State<HomeScreen> {
         final Kos item = daftar[index];
         return KosCard(
           kos: item,
-          isFavorit: favorit.isFavorit(item.id),
-          onToggleFavorit: () => _tambahFavorit(item),
+          isDisimpan: favorit.isFavorit(item.id),
+          onToggleSimpan: () => _tambahFavorit(item),
+          onLihatSimpanan: _bukaSimpanan,
         );
       },
     );

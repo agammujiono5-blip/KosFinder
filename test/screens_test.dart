@@ -99,14 +99,16 @@ void main() {
     // Ukuran layar uji (800x600) lebih pendek dari halaman login di HP;
     // gulir dulu agar tombol terlihat, seperti pengguna sungguhan.
     final Finder tombol = find.widgetWithText(FilledButton, 'Masuk');
-    await tester.ensureVisible(tombol);
-    await tester.pump();
     // Masukkan & hapus satu karakter dulu: validasi hanya berlaku untuk
     // field yang pernah diubah (autovalidateMode.onUserInteraction).
     final Finder email = find.byType(TextFormField).first;
     await tester.enterText(email, 'a');
     await tester.enterText(email, '');
     await tester.pump();
+    // Di layar uji pendek, kartu form melebar ke bawah (ada tombol sosial);
+    // pastikan tombol benar-benar terlihat sebelum ditekan.
+    await tester.ensureVisible(tombol);
+    await tester.pumpAndSettle();
     await tester.tap(tombol);
     await tester.pump();
 
