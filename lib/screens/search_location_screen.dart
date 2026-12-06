@@ -9,15 +9,15 @@ import '../widgets/state_views.dart';
 /// Cari Lokasi (/search-location) - Job 11c.
 ///
 /// Alur:
-/// 1. Pengguna mengetik alamat (ditawarkan dari Form Kos).
+/// 1. Pengguna mengetik alamat.
 /// 2. Future disimpan di variabel state [_futureHasil]; pencarian HANYA
 ///    dipicu tombol "Cari" (bukan di build, bukan autocomplete).
 /// 3. FutureBuilder menampilkan urutan loading -> error -> kosong -> data.
-/// 4. Ketuk hasil -> Navigator.pop(GeoResult) kembali ke Form Kos.
+/// 4. Ketuk hasil -> Navigator.pop(GeoResult) kembali ke pemanggil.
 class SearchLocationScreen extends StatefulWidget {
   const SearchLocationScreen({super.key, this.alamatAwal, this.service});
 
-  /// Alamat yang sudah diisi di Form Kos, dipakai sebagai saran awal.
+  /// Alamat awal, dipakai sebagai saran awal kolom pencarian.
   final String? alamatAwal;
 
   final GeocodingService? service;
@@ -76,7 +76,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
     }
   }
 
-  /// Mengembalikan pilihan ke Form Kos (Job 8: data antarhalaman).
+  /// Mengembalikan pilihan ke pemanggil (Job 8: data antarhalaman).
   void _pilih(GeoResult hasil) {
     Navigator.of(context).pop(hasil);
   }
@@ -105,7 +105,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
               Text(
                 'Cari alamat, lalu ketuk hasil untuk memakai koordinatnya.',
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -130,7 +130,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                 'Data © OpenStreetMap contributors • maksimal 1 pencarian/detik',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
               const Divider(height: 24),
               // Expanded + FutureBuilder memenuhi sisa tinggi layar.
@@ -192,7 +192,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
             Text(
               '${hasil.length} hasil ditemukan',
               style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: AppColors.textMuted),
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -203,7 +203,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                 itemBuilder: (BuildContext context, int index) {
                   final GeoResult item = hasil[index];
                   return Material(
-                    color: AppColors.pinkLighter,
+                    color: AppColors.accentSoft,
                     borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(
@@ -216,7 +216,7 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                           children: [
                             const Icon(
                               Icons.place_rounded,
-                              color: AppColors.coral,
+                              color: AppColors.secondary,
                             ),
                             const SizedBox(width: 10),
                             // Expanded: nama lokasi panjang tidak overflow.
@@ -238,14 +238,16 @@ class _SearchLocationScreenState extends State<SearchLocationScreen> {
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelSmall
-                                        ?.copyWith(color: AppColors.textMuted),
+                                        ?.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
                                   ),
                                 ],
                               ),
                             ),
                             const Icon(
                               Icons.chevron_right_rounded,
-                              color: AppColors.textMuted,
+                              color: AppColors.textSecondary,
                             ),
                           ],
                         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -80,13 +82,18 @@ class AuthService {
       _auth.sendPasswordResetEmail(email: email.trim());
 
   /// Membaca profil dari Firestore. Null jika belum login / dokumen kosong.
+  ///
+  /// Dibatasi waktu tunggu: Firestore mengantre permintaan saat tidak ada
+  /// koneksi dan baru menyelesaikannya setelah sinkron. Tanpa batas, status
+  /// login bisa "menggantung" walau sesi Firebase Auth sudah aktif.
   Future<UserProfile?> ambilProfil([String? uid]) async {
     final String? id = uid ?? currentUser?.uid;
     if (id == null) return null;
 
     final DocumentSnapshot<Map<String, dynamic>> snapshot = await _users
         .doc(id)
-        .get();
+        .get()
+        .timeout(const Duration(seconds: 8));
     final Map<String, dynamic>? data = snapshot.data();
     if (data == null) return null;
 

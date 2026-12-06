@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/booking_provider.dart';
 import '../providers/favorite_provider.dart';
 import '../routes.dart';
 import '../screens/home_screen.dart' show HomeScreenArgs;
@@ -11,7 +12,7 @@ import '../widgets/user_avatar.dart';
 
 /// Drawer navigasi cepat ke halaman utama (Job 8).
 ///
-/// Isi: profil singkat + pintasan Beranda, Favorit, Kos yang Saya Simpan,
+/// Isi: profil singkat + pintasan Beranda, Kos yang Saya Simpan, Booking Kos,
 /// Profil. Gunakan `Navigator.pushReplacementNamed` untuk halaman
 /// yang sudah terbuka agar tumpukan halaman tidak menumpuk.
 class AppDrawer extends StatelessWidget {
@@ -21,6 +22,7 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final AuthProvider auth = context.watch<AuthProvider>();
     final int jumlahFavorit = context.watch<FavoriteProvider>().jumlah;
+    final int jumlahBooking = context.watch<BookingProvider>().jumlah;
 
     return Drawer(
       child: SafeArea(
@@ -31,7 +33,7 @@ class AppDrawer extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
               decoration: const BoxDecoration(
-                color: AppColors.coral,
+                color: AppColors.secondary,
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(AppTheme.radiusLarge),
                 ),
@@ -57,7 +59,7 @@ class AppDrawer extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(
-                                    color: Colors.white,
+                                    color: AppColors.onPrimary,
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
@@ -67,7 +69,9 @@ class AppDrawer extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.85),
+                                    color: AppColors.onPrimary.withValues(
+                                      alpha: 0.85,
+                                    ),
                                   ),
                             ),
                           ],
@@ -88,16 +92,16 @@ class AppDrawer extends StatelessWidget {
                     onTap: () => _ke(context, AppRoutes.home),
                   ),
                   _DrawerItem(
-                    icon: Icons.favorite_rounded,
-                    label: 'Favorit',
+                    icon: Icons.bookmark_rounded,
+                    label: 'Kos yang Saya Simpan',
                     badge: jumlahFavorit,
                     onTap: () => _ke(context, AppRoutes.favorites),
                   ),
                   _DrawerItem(
-                    icon: Icons.bookmark_rounded,
-                    label: 'Kos yang Saya Simpan',
-                    badge: jumlahFavorit,
-                    onTap: () => _ke(context, AppRoutes.myKos),
+                    icon: Icons.event_available_rounded,
+                    label: 'Booking Kos',
+                    badge: jumlahBooking,
+                    onTap: () => _ke(context, AppRoutes.booking),
                   ),
                   _DrawerItem(
                     icon: Icons.person_rounded,
@@ -127,7 +131,7 @@ class AppDrawer extends StatelessWidget {
               child: Text(
                 'KosFinder 1.0 • Proyek Akhir TIN6145',
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
             ),
           ],
@@ -167,19 +171,19 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppColors.coral),
+      leading: Icon(icon, color: AppColors.secondary),
       title: Text(label),
       trailing: badge > 0
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.pinkLighter,
+                color: AppColors.accentSoft,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 '$badge',
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.coralDark),
+                    ?.copyWith(color: AppColors.primary),
               ),
             )
           : null,

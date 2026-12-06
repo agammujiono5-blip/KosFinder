@@ -1,89 +1,126 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Palet warna KosFinder. Semua warna diambil dari sini agar konsisten.
-class AppColors {
-  AppColors._();
+import 'app_colors.dart';
 
-  static const Color coral = Color(0xFFF4585A);
-  static const Color coralDark = Color(0xFFD94345);
-  static const Color maroon = Color(0xFF9E1B1B);
-  static const Color pinkSoft = Color(0xFFFFD3D3);
-  static const Color pinkLighter = Color(0xFFFFECEC);
-  static const Color white = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF231F20);
-  static const Color textMuted = Color(0xFF8A7F80);
-  static const Color navDark = Color(0xFF221D1D);
-  static const Color success = Color(0xFF2E7D5B);
-  static const Color danger = Color(0xFFB3261E);
-
-  // Warna untuk mode gelap.
-  static const Color darkBackground = Color(0xFF171314);
-  static const Color darkSurface = Color(0xFF221D1E);
-  static const Color darkSurfaceAlt = Color(0xFF2E2627);
-  static const Color darkText = Color(0xFFF6EFEF);
-  static const Color darkTextMuted = Color(0xFFC9BBBC);
-
-  // Warna merek untuk tombol login sosial.
-  static const Color facebook = Color(0xFF1877F2);
-  static const Color xBlack = Color(0xFF111111);
-}
+export 'app_colors.dart';
 
 /// Tema terpusat: satu sumber kebenaran untuk tampilan terang & gelap.
+///
+/// Semua warna berasal dari [AppColors]. Layar cukup memakai
+/// `Theme.of(context)` atau `AppColors.*`; jangan menulis warna mentah.
 class AppTheme {
   AppTheme._();
 
   /// Radius besar yang dipakai berulang (kartu, field, sheet).
   static const double radiusLarge = 24;
   static const double radiusMedium = 16;
+  static const double radiusSmall = 12;
 
   /// Bayangan tipis agar kartu terlihat "melayang" tanpa berat.
-  static List<BoxShadow> get softShadow => const [
-    BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, 8)),
+  /// Warnanya indigo dengan opasitas rendah, bukan hitam pekat.
+  static List<BoxShadow> get softShadow => [
+    BoxShadow(
+      color: AppColors.secondary.withValues(alpha: 0.10),
+      blurRadius: 20,
+      offset: const Offset(0, 10),
+    ),
   ];
+
+  /// Gradasi utama untuk tombol/ikon menonjol: navy → indigo.
+  static const LinearGradient primaryGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: <Color>[AppColors.primary, AppColors.secondary],
+  );
+
+  /// Gradasi lembut untuk latar kartu: krem → putih.
+  static const LinearGradient surfaceGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: <Color>[AppColors.background, AppColors.surface],
+  );
 
   /// Tema terang (default).
   static ThemeData get light {
     final ColorScheme scheme =
         ColorScheme.fromSeed(
-          seedColor: AppColors.coral,
+          seedColor: AppColors.primary,
           brightness: Brightness.light,
         ).copyWith(
-          primary: AppColors.coral,
-          onPrimary: AppColors.white,
-          secondary: AppColors.maroon,
-          onSecondary: AppColors.white,
-          surface: AppColors.white,
-          onSurface: AppColors.textDark,
-          error: AppColors.danger,
-          outline: AppColors.pinkSoft,
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.accentSoft,
+          onPrimaryContainer: AppColors.primary,
+          secondary: AppColors.secondary,
+          onSecondary: AppColors.onPrimary,
+          secondaryContainer: AppColors.accentSoft,
+          onSecondaryContainer: AppColors.primary,
+          tertiary: AppColors.accent,
+          onTertiary: AppColors.primary,
+          surface: AppColors.surface,
+          onSurface: AppColors.textPrimary,
+          surfaceContainerHighest: AppColors.surfaceAlt,
+          onSurfaceVariant: AppColors.textSecondary,
+          error: AppColors.error,
+          onError: AppColors.onPrimary,
+          outline: AppColors.border,
+          outlineVariant: AppColors.accent,
         );
 
-    return _base(scheme, scaffold: AppColors.white);
+    return _base(
+      scheme,
+      scaffold: AppColors.background,
+      surface: AppColors.surface,
+      fieldFill: AppColors.surface,
+      muted: AppColors.textSecondary,
+    );
   }
 
   /// Tema gelap, dipilih pengguna dari halaman Profil.
   static ThemeData get dark {
     final ColorScheme scheme =
         ColorScheme.fromSeed(
-          seedColor: AppColors.coral,
+          seedColor: AppColors.primary,
           brightness: Brightness.dark,
         ).copyWith(
-          primary: AppColors.coral,
-          onPrimary: AppColors.white,
-          secondary: AppColors.pinkSoft,
-          onSecondary: AppColors.maroon,
+          primary: AppColors.accent,
+          onPrimary: AppColors.primary,
+          primaryContainer: AppColors.darkSurfaceAlt,
+          onPrimaryContainer: AppColors.darkText,
+          secondary: AppColors.secondary,
+          onSecondary: AppColors.onPrimary,
+          secondaryContainer: AppColors.darkSurfaceAlt,
+          onSecondaryContainer: AppColors.darkText,
+          tertiary: AppColors.accent,
+          onTertiary: AppColors.primary,
           surface: AppColors.darkSurface,
           onSurface: AppColors.darkText,
+          surfaceContainerHighest: AppColors.darkSurfaceAlt,
+          onSurfaceVariant: AppColors.darkTextSecondary,
           error: const Color(0xFFFFB4AB),
-          outline: const Color(0xFF4A3F40),
+          onError: const Color(0xFF690005),
+          outline: AppColors.darkBorder,
+          outlineVariant: AppColors.darkSurfaceAlt,
         );
 
-    return _base(scheme, scaffold: AppColors.darkBackground);
+    return _base(
+      scheme,
+      scaffold: AppColors.darkBackground,
+      surface: AppColors.darkSurface,
+      fieldFill: AppColors.darkSurfaceAlt,
+      muted: AppColors.darkTextSecondary,
+    );
   }
 
   /// Bagian tema yang sama untuk terang & gelap.
-  static ThemeData _base(ColorScheme scheme, {required Color scaffold}) {
+  static ThemeData _base(
+    ColorScheme scheme, {
+    required Color scaffold,
+    required Color surface,
+    required Color fieldFill,
+    required Color muted,
+  }) {
     final bool isDark = scheme.brightness == Brightness.dark;
     final TextTheme textTheme = GoogleFonts.poppinsTextTheme().apply(
       bodyColor: scheme.onSurface,
@@ -94,95 +131,132 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffold,
+      canvasColor: scaffold,
       textTheme: textTheme,
+      splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: scaffold,
+        surfaceTintColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: scheme.onSurface,
           fontWeight: FontWeight.w600,
         ),
+        iconTheme: IconThemeData(color: scheme.onSurface),
       ),
       cardTheme: CardThemeData(
-        color: isDark ? AppColors.darkSurface : AppColors.white,
+        color: surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLarge),
+          side: BorderSide(color: scheme.outline.withValues(alpha: 0.7)),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outline.withValues(alpha: 0.5),
+        color: scheme.outline.withValues(alpha: 0.7),
         thickness: 1,
       ),
-      // Tombol utama berbentuk pill (sudut penuh).
+      // Tombol utama: gradasi navy → indigo, sudut membulat (bukan pill).
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.coral,
-          foregroundColor: AppColors.white,
-          disabledBackgroundColor: AppColors.coral.withValues(alpha: 0.4),
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.onPrimary,
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.38),
+          disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.8),
           elevation: 0,
+          shadowColor: AppColors.secondary.withValues(alpha: 0.35),
           minimumSize: const Size.fromHeight(52),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusSmall),
+          ),
           textStyle: textTheme.labelLarge?.copyWith(
+            color: AppColors.onPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.coral,
+          foregroundColor: AppColors.primary,
           minimumSize: const Size.fromHeight(52),
-          side: const BorderSide(color: AppColors.coral, width: 1.4),
-          shape: const StadiumBorder(),
+          side: const BorderSide(color: AppColors.secondary, width: 1.4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusSmall),
+          ),
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.coral),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.secondary,
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: isDark
-            ? AppColors.darkSurfaceAlt
-            : AppColors.pinkLighter,
-        selectedColor: AppColors.coral,
-        labelStyle: textTheme.labelMedium!,
+        backgroundColor: isDark ? AppColors.darkSurfaceAlt : AppColors.surface,
+        selectedColor: AppColors.primary,
+        disabledColor: fieldFill,
+        labelStyle: textTheme.labelMedium!.copyWith(color: scheme.onSurface),
         secondaryLabelStyle: textTheme.labelMedium!.copyWith(
-          color: AppColors.white,
+          color: AppColors.onPrimary,
           fontWeight: FontWeight.w600,
         ),
+        side: BorderSide(color: scheme.outline),
         shape: const StadiumBorder(),
-        side: BorderSide.none,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       ),
-      // Field input pink lembut dengan ikon.
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.secondary;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: const WidgetStatePropertyAll(AppColors.onPrimary),
+        side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      // Field: putih, radius 12, garis lavender saat diam, indigo saat fokus.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? AppColors.darkSurfaceAlt : AppColors.pinkLighter,
-        hintStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
-        labelStyle: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
-        prefixIconColor: AppColors.coral,
-        suffixIconColor: AppColors.textMuted,
+        fillColor: fieldFill,
+        hintStyle: textTheme.bodyMedium?.copyWith(color: muted),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: muted),
+        prefixIconColor: AppColors.secondary,
+        suffixIconColor: muted,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 20,
           vertical: 18,
         ),
-        border: _inputBorder(Colors.transparent),
-        enabledBorder: _inputBorder(Colors.transparent),
-        focusedBorder: _inputBorder(AppColors.coral),
-        errorBorder: _inputBorder(AppColors.danger),
-        focusedErrorBorder: _inputBorder(AppColors.danger),
+        border: _inputBorder(scheme.outline),
+        enabledBorder: _inputBorder(scheme.outline),
+        focusedBorder: _inputBorder(AppColors.secondary, width: 1.5),
+        errorBorder: _inputBorder(scheme.error),
+        focusedErrorBorder: _inputBorder(scheme.error, width: 1.5),
+        disabledBorder: _inputBorder(scheme.outline.withValues(alpha: 0.5)),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navDark,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
+        backgroundColor: AppColors.primary,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.onPrimary,
+        ),
+        actionTextColor: AppColors.accent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusMedium),
+          borderRadius: BorderRadius.circular(radiusSmall),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isDark ? AppColors.darkSurface : AppColors.white,
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(radiusLarge),
@@ -190,39 +264,67 @@ class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? AppColors.darkSurface : AppColors.white,
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLarge),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.navDark,
-        indicatorColor: AppColors.coral.withValues(alpha: 0.22),
+        backgroundColor: AppColors.primary,
+        indicatorColor: AppColors.accent.withValues(alpha: 0.28),
         labelTextStyle: WidgetStatePropertyAll(
-          textTheme.labelSmall?.copyWith(color: Colors.white70),
+          textTheme.labelSmall?.copyWith(color: AppColors.onPrimary),
         ),
         iconTheme: const WidgetStatePropertyAll(
-          IconThemeData(color: Colors.white70),
+          IconThemeData(color: AppColors.onPrimary),
         ),
       ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: AppColors.primary,
+        selectedItemColor: AppColors.accent,
+        unselectedItemColor: Color(0xFFB9BDD6),
+        type: BottomNavigationBarType.fixed,
+      ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.coral,
+        color: AppColors.secondary,
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.coral,
-        thumbColor: AppColors.coral,
-        inactiveTrackColor: AppColors.pinkSoft,
-        overlayColor: AppColors.coral.withValues(alpha: 0.12),
+        activeTrackColor: AppColors.secondary,
+        thumbColor: AppColors.primary,
+        inactiveTrackColor: AppColors.accentSoft,
+        overlayColor: AppColors.secondary.withValues(alpha: 0.12),
+        valueIndicatorColor: AppColors.primary,
+        valueIndicatorTextStyle: textTheme.labelMedium?.copyWith(
+          color: AppColors.onPrimary,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.secondary,
+        foregroundColor: AppColors.onPrimary,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMedium),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: AppColors.secondary,
+        textColor: scheme.onSurface,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: textTheme.bodySmall?.copyWith(color: AppColors.onPrimary),
       ),
     );
   }
 
-  static OutlineInputBorder _inputBorder(Color color) {
+  static OutlineInputBorder _inputBorder(Color color, {double width = 1.2}) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(radiusMedium),
-      borderSide: color == Colors.transparent
-          ? BorderSide.none
-          : BorderSide(color: color, width: 1.6),
+      borderRadius: BorderRadius.circular(radiusSmall),
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 }

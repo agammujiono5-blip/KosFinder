@@ -185,7 +185,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 const Text(
                   'Sudah punya akun?',
-                  style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 TextButton(
                   onPressed: _sedangDaftar

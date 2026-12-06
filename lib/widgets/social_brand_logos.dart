@@ -29,7 +29,7 @@ class SocialLogoBox extends StatelessWidget {
   const SocialLogoBox({
     super.key,
     required this.brand,
-    this.size = 18,
+    this.size = 20,
     this.color,
   });
 

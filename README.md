@@ -12,7 +12,7 @@ Proyek Akhir mata kuliah **TIN6145 — Pemrograman Aplikasi Perangkat Bergerak**
 
 > KosFinder membantu mahasiswa mencari kos di sekitar kampus: daftar dan
 > pencarian kos, filter harga/kategori/fasilitas, detail kos dengan peta,
-> favorit, tambah/ubah/hapus kos, serta berbagi info kos lewat implicit intent.
+> favorit, serta berbagi info kos lewat implicit intent.
 
 ---
 
@@ -24,7 +24,7 @@ Proyek Akhir mata kuliah **TIN6145 — Pemrograman Aplikasi Perangkat Bergerak**
 4. [Cara Menjalankan](#4-cara-menjalankan)
 5. [Konfigurasi Firebase](#5-konfigurasi-firebase)
 6. [Akun Uji Coba](#6-akun-uji-coba)
-7. [Pemetaan Job 1–12](#7-pemetaan-job-112)
+7. [Pemetaan Modul → File → Layar](#7-pemetaan-modul--file--layar)
 8. [Catatan Konfigurasi API](#8-catatan-konfigurasi-api)
 9. [Panduan Uji Error Job 11](#9-panduan-uji-error-job-11)
 10. [Pemeriksaan Overflow](#10-pemeriksaan-overflow)
@@ -38,21 +38,25 @@ Proyek Akhir mata kuliah **TIN6145 — Pemrograman Aplikasi Perangkat Bergerak**
 - **Splash & Onboarding** — merek KosFinder lalu pengenalan singkat aplikasi.
 - **Login / Registrasi** — Firebase Authentication (email & kata sandi), fitur
   "Ingat saya" untuk menyimpan email, dan lupa kata sandi.
-- **Beranda** — daftar kos berupa kartu, pencarian nama/alamat, dan pintasan
-  tambah kos.
+- **Beranda** — daftar kos berupa kartu, pencarian nama/alamat, dan filter.
 - **Filter** — rentang harga (slider), kategori (Putri/Pria/Campur), dan
   fasilitas; hasil filter dikembalikan ke Beranda dan disimpan otomatis.
 - **Detail Kos** — foto, harga, fasilitas, nomor HP pemilik (data Google
   Maps), tombol favorit, dan tombol **Telepon**, **WhatsApp**, **Buka di
   Maps**, serta **Bagikan**.
-- **Favorit** — daftar kos favorit yang tersimpan di Firestore + cache lokal.
-- **Kos Saya** — CRUD kos milik pengguna (tambah, ubah, hapus dengan
-  konfirmasi) lengkap dengan layar sukses.
-- **Cari Lokasi** — geocoding alamat memakai REST API Nominatim/OpenStreetMap,
-  hasil dikembalikan ke form kos untuk mengisi koordinat.
+- **Kos yang Saya Simpan** — satu halaman untuk semua kos yang ditandai
+  pengguna (ikon bookmark di Beranda/Detail). Tersimpan di Firestore
+  (`users/{uid}/favorites`) + cache lokal, bisa dicari, diringkas total
+  sewanya, dan dihapus dari simpanan.
+- **Booking Kos** — pemesanan kos langsung dari aplikasi dengan CRUD lengkap:
+  buat booking (pilih kos, nomor kamar, tanggal masuk, durasi, catatan),
+  lihat daftar + total biaya, ubah, ubah status (Aktif/Selesai/Dibatalkan),
+  dan hapus. Data di Firestore (`users/{uid}/bookings`) + cache sqflite;
+  setiap pengguna hanya mengelola booking miliknya sendiri.
+- **Cari Lokasi** — geocoding alamat memakai REST API Nominatim/OpenStreetMap.
 - **Ganti Lokasi** — patokan lokasi "Lokasi kamu" di Beranda bisa diganti ke
   kampus lain atau titik pilihan di Google Maps (disimpan di
-  SharedPreferences). Form kos juga punya tombol **Pilih di Maps**.
+  SharedPreferences).
 - **Profil & Pengaturan** — ubah profil, ganti lokasi, tema gelap/terang, dan
   keluar.
 - **Deep Link** — `kosfinder://kos/<id>` dan `https://kosfinder.app/kos/<id>`
@@ -85,13 +89,14 @@ Versi lengkap ada di [`pubspec.yaml`](pubspec.yaml).
 ```
 lib/
 ├── config/       # app_config.dart, app_theme.dart, firebase_config.dart
-├── models/       # kos, user_profile, geo_result, kos_filter, lokasi_kampus
-├── services/     # auth, kos, local_db (sqflite), prefs, geocoding,
+├── models/       # kos, booking, user_profile, geo_result, kos_filter,
+│                 # lokasi_kampus
+├── services/     # auth, kos, booking, local_db (sqflite), prefs, geocoding,
 │                 # intent (Job 7), deep_link, navigation
-├── providers/    # auth, kos, favorite, settings (Job 9)
+├── providers/    # auth, kos, favorite, booking, settings (Job 9)
 ├── screens/      # splash, onboarding, login, register, home, filter,
-│                 # detail, favorites, form kos, cari lokasi, ganti lokasi,
-│                 # profil, dst.
+│                 # detail, favorites (kos yang saya simpan), booking,
+│                 # booking form, cari lokasi, ganti lokasi, profil, dst.
 ├── widgets/      # komponen reusable (kartu kos, tombol, state view, dll.)
 ├── utils/        # formatters, validators, error_messages, kos_contoh,
 │                 # lokasi_maps (baca koordinat dari tautan Maps)
@@ -159,8 +164,10 @@ ditulis di kode, melainkan dibaca dari file `.env` (package `flutter_dotenv`).
 - `.env` → berisi nilai asli, **tidak** ikut ke Git (lihat `.gitignore`).
 
 Bila `.env` tidak ada, aplikasi tetap berjalan memakai nilai default di
-`lib/config/app_config.dart`. Dengan kata lain, `cp .env.example .env` selalu
-disarankan tetapi bukan syarat mutlak untuk `flutter run`.
+`lib/config/app_config.dart`, **tetapi Firebase akan nonaktif** (login dan
+sinkronisasi Firestore mati; aplikasi hanya menampilkan cache/data contoh).
+Karena itu `cp .env.example .env` dan pengisian nilai `FIREBASE_*` **wajib**
+dilakukan sebelum demo.
 
 ### Catatan build Android
 
@@ -190,25 +197,34 @@ flutter build apk --debug
    ```
 
    Isi aturan (lihat [`firestore.rules`](firestore.rules)):
-   - `users/{uid}` — semua pengguna login boleh membaca, hanya pemilik boleh menulis.
-   - `kos/{kosId}` — semua pengguna login boleh membaca, hanya `ownerId` yang
-     boleh mengubah/menghapus.
+   - `users/{uid}` — hanya pemilik dokumen yang boleh membaca dan menulis
+     (profil berisi data pribadi).
+   - `kos/{kosId}` — semua pengguna login boleh membaca; data diisi pengelola
+     lewat Console, aturan membatasi tulis ke `ownerId` dokumen dengan
+     validasi tipe field.
    - `users/{uid}/favorites/{kosId}` — hanya pemilik bisa membaca/menulis.
+   - `users/{uid}/bookings/{bookingId}` — hanya pemilik bisa membaca,
+     membuat, mengubah, dan menghapus booking-nya; field divalidasi
+     (kamar wajib, durasi ≥ 1, status `aktif/selesai/dibatalkan`).
 5. **Struktur dokumen** yang dipakai aplikasi:
 
    ```
    users/{uid}
      ├─ nama, email, telepon, fotoUrl, createdAt, ...
-     └─ favorites/{kosId}   → { kosId, createdAt }
+     ├─ favorites/{kosId}   → { kosId, createdAt }
+     └─ bookings/{bookingId}
+          → { uid, kosId, namaKos, kamar, tanggalMasuk, durasiBulan,
+              hargaPerBulan, catatan, status, createdAt }
 
    kos/{kosId}
      ├─ nama, harga, alamat, lat, lng, fasilitas[], kategori
      └─ fotoUrl, telepon, mapsUrl, ownerId, createdAt
    ```
 
-6. Opsional: pada **Firestore → Kos**, tambahkan dokumen contoh, atau saat
-   database masih kosong tekan tombol **Muat Data Contoh** di Beranda (tombol
-   ini menulis 8 dokumen seed ke Firestore).
+6. Data kos diisi oleh **pengelola** lewat Firebase Console (KosFinder
+   adalah aplikasi pencari kos). Saat database masih kosong, tekan tombol
+   **Muat Data Contoh** di Beranda untuk menampilkan 8 kos contoh di
+   perangkat (hanya di cache lokal, tidak menulis ke Firestore).
 
 ---
 
@@ -220,8 +236,9 @@ Buat akun sebelum demo:
 1. Jalankan aplikasi → **Daftar**.
 2. Isi nama, email (mis. `demo@kosfinder.app`) dan kata sandi minimal 6
    karakter → daftar.
-3. Setelah login, galeri “Kos Saya” kosong — tambahkan kos melalui tombol
-   **+** di Beranda atau dari menu drawer.
+3. Setelah login, tandai kos lewat ikon bookmark di Beranda/Detail (masuk ke
+   **Kos yang Saya Simpan**) atau tekan **Booking Kos Ini** di Detail untuk
+   membuat pemesanan, lalu kelola dari menu **Booking Kos** di drawer.
 
 > Untuk presentasi, siapkan **satu akun demo** di Firebase Console dan catat
 > email + kata sandinya (kata sandi tidak dapat dibaca dari Console — buat
@@ -229,26 +246,29 @@ Buat akun sebelum demo:
 
 | Peran | Email | Kata sandi |
 |---|---|---|
-| Demo (pemilik kos) | _isi sendiri_ | _isi sendiri_ |
+| Pengguna (pencari kos) | _isi sendiri_ | _isi sendiri_ |
 
 ---
 
-## 7. Pemetaan Job 1–12
+## 7. Pemetaan Modul → File → Layar
 
-| Job | Materi | Implementasi di KosFinder | File utama |
-|---|---|---|---|
-| **1** | Widget dasar & layout | Splash, onboarding (`PageView`), beranda dengan `ListView`, kartu kos (`Row`/`Column`/`Stack`). | `lib/screens/splash_screen.dart`, `onboarding_screen.dart`, `home_screen.dart` |
-| **2** | Navigasi | Named route terpusat (`AppRoutes`) untuk semua halaman. | `lib/routes.dart` |
-| **3** | Form & validasi | Form login (tampilan minimalis tanpa teks kampus acuan), registrasi, ubah profil, dan form kos; validasi email, kata sandi, harga, alamat. | `lib/screens/login_screen.dart`, `kos_form_screen.dart`, `lib/utils/validators.dart` |
-| **4** | List & detail | Daftar kos → halaman detail (foto, harga, fasilitas) + tombol favorit. | `home_screen.dart`, `detail_screen.dart` |
-| **5** | Firebase Auth | Login, registrasi, logout, reset kata sandi, profil pengguna di Firestore. | `lib/services/auth_service.dart`, `lib/providers/auth_provider.dart` |
-| **6** | Responsif & tema | Tema coral/maroon/pink, `LayoutBuilder`, `Wrap`, uji overflow 320–412 px. | `lib/config/app_theme.dart`, `test/overflow_test.dart` |
-| **7** | Implicit intent | **a)** Telepon (`tel:<nomor>`) dan WhatsApp (`https://wa.me/<nomor>`) dari nomor HP hasil data Google Maps, **b)** Buka di Maps (`geo:`), **c)** Bagikan teks (`share_plus`), **d)** `canLaunchUrl()` + blok `<queries>` (termasuk `tel`), **e)** deep link `kosfinder://kos/<id>`. | `lib/services/intent_service.dart`, `deep_link_service.dart`, `android/app/src/main/AndroidManifest.xml`, `docs/uji_job7.md` |
-| **8** | Data antarhalaman | Filter mengembalikan `KosFilter` via `Navigator.pop`; Cari Lokasi mengembalikan `GeoResult` ke form; mode ubah kos menerima objek `Kos`. | `filter_screen.dart`, `search_location_screen.dart`, `kos_form_screen.dart` |
-| **9** | State management | `provider` + `ChangeNotifier` untuk Auth, Kos, Favorit, Pengaturan (tema). | `lib/providers/*.dart` |
-| **10** | Penyimpanan lokal | `shared_preferences` (email “ingat saya”, onboarding, filter terakhir, tema, lokasi kampus) dan `sqflite` (cache kos + favorit, migrasi database v1 → v2). | `lib/services/prefs_service.dart`, `local_db_service.dart` |
-| **11** | REST API + FutureBuilder | Nominatim/OpenStreetMap: pencarian hanya lewat tombol, `FutureBuilder` loading → error → kosong → data, tombol coba lagi & muat ulang, `User-Agent` wajib, maks. 1 permintaan/detik, HTTPS. | `lib/services/geocoding_service.dart`, `lib/screens/search_location_screen.dart` |
-| **12** | Paket final | README, screenshot, APK/ZIP, file presentasi. | `README.md`, `docs/`, `screenshots/` |
+Nomor modul mengikuti rubrik TIN6145. Kolom **Layar** adalah halaman yang
+benar-benar menampilkan modul tersebut.
+
+| Modul | Implementasi (file & class) | Layar |
+|---|---|---|
+| **Job 1** — Pengenalan Flutter | `lib/main.dart` (`main`, `KosFinderApp`), struktur `lib/{models,services,providers,screens,widgets,utils,config}` | Splash → Onboarding → Login |
+| **Job 2** — Dasar Dart | `lib/models/kos_filter.dart` (`KosFilter`, `List`/`Set`), `lib/models/kos.dart` (`_keDaftarString`), `lib/utils/{validators,formatters,error_messages}.dart` | Filter, Login, Register |
+| **Job 3** — OOP & Asynchronous | `Kos` (`fromJson`/`toMap`/`fromDbMap`), `Booking` (`lib/models/booking.dart`, `StatusBooking` enum), `UserProfile`, `GeoResult.fromJson` (`lib/models/geo_result.dart`), `async/await + try/catch` di `lib/services/*` dan `lib/providers/*` | — |
+| **Job 4** — Widget Flutter | `MaterialApp` (`main.dart`), 11 `AppBar`, `HomeScreen`/`LoginScreen` (Stateful), `DetailScreen`/`KosCard` (Stateless), `Image.network` (`lib/widgets/kos_card.dart`) | Semua |
+| **Job 5** — Layout Dasar | `home_screen.dart` (`Row`/`Column`/`Expanded`), `detail_screen.dart` (`Stack`), `search_location_screen.dart` (`Padding`/`Container`) | Beranda, Detail, Cari Lokasi |
+| **Job 6** — Layout Responsif & Reusable | `ListView` (`home_screen.dart`), `ListView.separated` (`favorites_screen.dart`, `booking_screen.dart`); widget reusable: `KosListItemCard` (`lib/widgets/kos_card.dart`), `KosCard` (`lib/widgets/kos_cards.dart`), `FacilityChip`, `LoadingView/ErrorView/EmptyView` (`lib/widgets/state_views.dart`); `MediaQuery`/`SafeArea` | Beranda, Kos yang Saya Simpan, Booking Kos, Detail, Filter |
+| **Job 7** — Implicit Intent | `lib/services/intent_service.dart` (tel `:40`, WhatsApp, `geo:` Maps, Bagikan), `deep_link_service.dart` + `navigation_service.dart`, `AndroidManifest.xml` (`<queries>`) | Detail (tombol Telepon/WhatsApp/Maps/Bagikan), Detail dari Deep Link |
+| **Job 8** — Navigasi Multi-halaman | `lib/routes.dart` (`AppRoutes`, `onGenerateRoute`) — 16 halaman; argumen & `Navigator.pop` (`filter_screen.dart`, `search_location_screen.dart`, `edit_profile_screen.dart`, `booking_form_screen.dart`); `Drawer` (`lib/widgets/app_drawer.dart`) | Semua |
+| **Job 9** — State Management | `lib/providers/{auth,kos,favorite,booking,settings}_provider.dart` (`ChangeNotifier`), `MultiProvider` + `ChangeNotifierProxyProvider` (`main.dart`) | Semua |
+| **Job 10** — Penyimpanan Lokal | `lib/services/prefs_service.dart` (`SharedPreferences`: tema, filter, email, onboarding, lokasi), `local_db_service.dart` (`sqflite`: tabel `kos` + `favorites` + `bookings`, migrasi v4) | Beranda (cache offline), Kos yang Saya Simpan, Booking Kos, Profil (tema) |
+| **Job 11** — REST API + FutureBuilder | `lib/services/geocoding_service.dart` (`http`, HTTPS, `User-Agent`, timeout, throttle 1 req/detik), `lib/screens/search_location_screen.dart` (`FutureBuilder` loading → error → kosong → data), `lib/models/geo_result.dart` | Cari Lokasi |
+| **Job 12** — Autentikasi & Firebase | `lib/services/auth_service.dart` (registrasi, login, logout, reset, profil Firestore), `lib/services/booking_service.dart` (CRUD `users/{uid}/bookings`), `lib/providers/auth_provider.dart`, `lib/utils/{validators,error_messages}.dart`, `firestore.rules` | Login, Register, Profil, Edit Profil, Booking Kos |
 
 ---
 
@@ -349,9 +369,10 @@ dan presentasi (lihat `screenshots/CHECKLIST.md`).
 | `05_beranda.png` | Beranda |
 | `06_filter.png` | Filter |
 | `07_detail.png` | Detail kos |
-| `08_favorit.png` | Favorit |
-| `09_form_tambah.png` | Form tambah kos |
-| `10_kos_saya.png` | Kos Saya |
+| `09_cari_lokasi.png` | Cari Lokasi (hasil geocoding) |
+| `10_kos_saya.png` | Kos yang Saya Simpan (gabungan daftar simpanan) |
+| `10a_booking.png` | Booking Kos: daftar + ringkasan total |
+| `10b_booking_form.png` | Booking Kos: form tambah/ubah |
 | `11_profil.png` | Profil |
 | `07a_buka_website.png` | Job 7a: telepon / WhatsApp (nama file lama) |
 | `07b_buka_maps.png` | Job 7b: peta |
@@ -403,7 +424,7 @@ Hasil yang benar-benar dikerjakan saat pengembangan (bukan perkiraan):
 | Pemeriksaan | Hasil |
 |---|---|
 | `flutter analyze` | **No issues found** |
-| `flutter test` | **80 test lulus** (termasuk `overflow_test.dart`, `route_type_test.dart`, `lokasi_maps_test.dart`, `kos_contoh_test.dart`) |
+| `flutter test` | **107 test lulus** (termasuk `overflow_test.dart` — layar 320–412 px & teks 1.5×, `route_type_test.dart`, `booking_model_test.dart`, `booking_navigation_test.dart`, `auth_uid_test.dart`, `lokasi_maps_test.dart`, `kos_contoh_test.dart`) |
 | Overflow 320/360/393/412 px & teks 1.5× | Lulus otomatis; perbaikan: baris “Belum punya akun? – Daftar” dan “Lupa kata sandi?” di Login, judul bagian Filter, serta Timer Splash yang kini dibatalkan di `dispose()` |
 | `flutter build apk --debug` & `--release` | Berhasil (JDK 21 + Android SDK 36); APK release ada di `dist/KosFinder-release.apk` |
 | Manifest APK (aapt2) | `intent-filter` VIEW (https + skema `kosfinder`), `<queries>` VIEW/DIAL (tel)/SEND/PROCESS_TEXT terverifikasi |
@@ -417,9 +438,9 @@ Hasil yang benar-benar dikerjakan saat pengembangan (bukan perkiraan):
 > Nomor HP merupakan informasi kontak publik, tetapi sebaiknya dikonfirmasi
 > ke pemilik kos sebelum presentasi.
 
-**Belum diuji di perangkat**: login/registrasi Firebase, CRUD Firestore,
-favorit, Job 7a–7e via `adb`, dan kondisi error Job 11 (butuh emulator/
-perangkat + database Firestore yang aktif). Jalankan langkah di bagian
+**Belum diuji di perangkat**: login/registrasi Firebase, favorit, Job 7a–7e
+via `adb`, dan kondisi error Job 11 (butuh emulator/perangkat + database
+Firestore yang aktif). Jalankan langkah di bagian
 [9](#9-panduan-uji-error-job-11) dan [11](#11-screenshot--pengujian-perangkat)
 sebelum presentasi.
 

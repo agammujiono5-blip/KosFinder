@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
 
 /// Avatar bulat berisi inisial nama pengguna.
@@ -22,13 +23,13 @@ class UserAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: AppColors.onPrimary, width: 2),
       ),
       alignment: Alignment.center,
       child: Text(
         inisial,
         style: TextStyle(
-          color: Colors.white,
+          color: AppColors.onPrimary,
           fontSize: size * 0.4,
           fontWeight: FontWeight.w700,
         ),

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
 import '../models/kos.dart';
+import '../providers/booking_provider.dart';
 import '../providers/favorite_provider.dart';
 import '../routes.dart';
 import '../services/intent_service.dart';
@@ -35,7 +36,7 @@ class DetailScreen extends StatelessWidget {
 
     if (!hasil.berhasil) {
       messenger.showSnackBar(
-        SnackBar(content: Text(hasil.pesan), backgroundColor: AppColors.danger),
+        SnackBar(content: Text(hasil.pesan), backgroundColor: AppColors.error),
       );
     }
   }
@@ -60,13 +61,14 @@ class DetailScreen extends StatelessWidget {
               isFavorit
                   ? Icons.bookmark_rounded
                   : Icons.bookmark_border_rounded,
-              color: AppColors.coral,
+              color: AppColors.secondary,
             ),
           ),
           if (isFavorit)
             IconButton(
               tooltip: 'Lihat Kos yang Saya Simpan',
-              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.myKos),
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.favorites),
               icon: const Icon(Icons.arrow_forward_rounded),
             ),
         ],
@@ -99,13 +101,13 @@ class DetailScreen extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.pinkLighter,
+                            color: AppColors.accentSoft,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             'Kos ${kos.kategori}',
                             style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: AppColors.coralDark),
+                                ?.copyWith(color: AppColors.primary),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -115,7 +117,7 @@ class DetailScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: AppColors.textMuted),
+                                ?.copyWith(color: AppColors.textSecondary),
                           ),
                         ),
                       ],
@@ -133,7 +135,7 @@ class DetailScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.headlineSmall
                                 ?.copyWith(
-                                  color: AppColors.coral,
+                                  color: AppColors.secondary,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -141,7 +143,7 @@ class DetailScreen extends StatelessWidget {
                         Text(
                           '/ bulan',
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppColors.textMuted),
+                              ?.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
                     ),
@@ -190,6 +192,22 @@ class DetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 24),
                     ],
+
+                    // Booking kos langsung dari halaman detail.
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.secondary,
+                          foregroundColor: AppColors.onPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: () => _bookingKos(context),
+                        icon: const Icon(Icons.event_available_rounded),
+                        label: const Text('Booking Kos Ini'),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
 
                     // Job 7: tiga tombol intent keluar.
                     Text(
@@ -249,7 +267,7 @@ class DetailScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppColors.pinkLighter,
+                        color: AppColors.accentSoft,
                         borderRadius: BorderRadius.circular(
                           AppTheme.radiusMedium,
                         ),
@@ -261,7 +279,7 @@ class DetailScreen extends StatelessWidget {
                         'geo:${kos.lat.toStringAsFixed(6)},'
                         '${kos.lng.toStringAsFixed(6)}?q=${kos.nama}',
                         style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.textMuted),
+                            ?.copyWith(color: AppColors.textSecondary),
                       ),
                     ),
                   ],
@@ -271,6 +289,29 @@ class DetailScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// Buka form booking untuk kos ini. Booking disimpan ke akun pengguna,
+  /// jadi tanpa login pengguna diminta masuk dulu.
+  void _bookingKos(BuildContext context) {
+    final bool siap = context.read<BookingProvider>().siap;
+    if (!siap) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Masuk dulu untuk memesan kos.'),
+          action: SnackBarAction(
+            label: 'Masuk',
+            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.login),
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).pushNamed<bool>(
+      AppRoutes.bookingForm,
+      arguments: BookingFormArgs(kos: kos),
     );
   }
 
@@ -292,7 +333,7 @@ class DetailScreen extends StatelessWidget {
         action: favorit.pesanError == null && kini
             ? SnackBarAction(
                 label: 'Lihat',
-                onPressed: () => navigator.pushNamed(AppRoutes.myKos),
+                onPressed: () => navigator.pushNamed(AppRoutes.favorites),
               )
             : null,
       ),
@@ -329,13 +370,13 @@ class _FotoHeader extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.maroon,
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '${Formatters.rupiahSingkat(kos.harga)} /bln',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -369,10 +410,10 @@ class _BarisInfo extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: const BoxDecoration(
-            color: AppColors.pinkLighter,
+            color: AppColors.accentSoft,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: AppColors.coral, size: 20),
+          child: Icon(icon, color: AppColors.secondary, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -382,7 +423,7 @@ class _BarisInfo extends StatelessWidget {
               Text(
                 judul,
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 2),
               Text(isi, style: Theme.of(context).textTheme.bodyMedium),
@@ -409,7 +450,7 @@ class _TombolIntent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.pinkLighter,
+      color: AppColors.accentSoft,
       borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
@@ -418,7 +459,7 @@ class _TombolIntent extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Icon(icon, color: AppColors.coral, size: 22),
+              Icon(icon, color: AppColors.secondary, size: 22),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -430,7 +471,7 @@ class _TombolIntent extends StatelessWidget {
               const Icon(
                 Icons.open_in_new_rounded,
                 size: 18,
-                color: AppColors.textMuted,
+                color: AppColors.textSecondary,
               ),
             ],
           ),

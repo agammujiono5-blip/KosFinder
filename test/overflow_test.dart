@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kosfinder/config/app_theme.dart';
+import 'package:kosfinder/models/booking.dart';
 import 'package:kosfinder/models/geo_result.dart';
 import 'package:kosfinder/models/kos.dart';
 import 'package:kosfinder/models/kos_filter.dart';
 import 'package:kosfinder/providers/auth_provider.dart';
+import 'package:kosfinder/providers/booking_provider.dart';
 import 'package:kosfinder/providers/favorite_provider.dart';
 import 'package:kosfinder/providers/kos_provider.dart';
 import 'package:kosfinder/providers/settings_provider.dart';
 import 'package:kosfinder/routes.dart';
+import 'package:kosfinder/screens/booking_screen.dart';
 import 'package:kosfinder/screens/detail_screen.dart';
 import 'package:kosfinder/screens/ganti_lokasi_screen.dart';
 import 'package:kosfinder/screens/login_screen.dart';
@@ -159,6 +162,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Booking Kos (kartu berisi data) tidak overflow di $label', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = ukuran;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // Tanpa Firebase: provider seeding data contoh lewat parameter,
+      // jadi kartu booking berisi tombol Ubah/Selesai/Batalkan/Hapus.
+      await tester.pumpWidget(
+        _AppBooking(
+          daftar: <Booking>[
+            Booking(
+              id: 'b1',
+              uid: 'u1',
+              kosId: kos.id,
+              namaKos: kos.nama,
+              kamar: 'A-03',
+              tanggalMasuk: DateTime(2027, 1, 15),
+              durasiBulan: 12,
+              hargaPerBulan: 1850000,
+              catatan: 'Minta kamar dekat jendela dan jauh dari jalan raya.',
+              status: StatusBooking.aktif,
+              createdAt: DateTime(2026, 12, 6),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Booking Kos'), findsOneWidget);
+      expect(find.text('Batalkan'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Halaman Login tidak overflow di $label', (
       WidgetTester tester,
     ) async {
@@ -171,7 +209,7 @@ void main() {
       await tester.pumpWidget(bungkus(const LoginScreen()));
       await tester.pump();
 
-      // Desain minimalis: judul memakai kapital di awal kata.
+      // Header kartu login: ikon + judul (huruf kecil).
       expect(find.text('Selamat datang kembali'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -270,6 +308,57 @@ void main() {
     expect(find.text('Selamat datang kembali'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Membungkus [BookingScreen] dengan provider yang sudah berisi [daftar],
+/// tanpa menyentuh Firebase.
+class _AppBooking extends StatelessWidget {
+  const _AppBooking({required this.daftar});
+
+  final List<Booking> daftar;
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
+        ChangeNotifierProvider<KosProvider>(create: (_) => KosProvider()),
+        ChangeNotifierProvider<FavoriteProvider>(
+          create: (_) => FavoriteProvider(),
+        ),
+        ChangeNotifierProvider<BookingProvider>(
+          create: (_) => _BookingPalsu(daftar),
+        ),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: const BookingScreen(),
+      ),
+    );
+  }
+}
+
+/// BookingProvider yang tidak memuat dari Firestore/cache.
+class _BookingPalsu extends BookingProvider {
+  _BookingPalsu(this._daftar);
+
+  final List<Booking> _daftar;
+
+  @override
+  List<Booking> get daftar => _daftar;
+
+  @override
+  bool get memuat => false;
+
+  @override
+  bool get dariCache => false;
+
+  @override
+  String? get pesanError => null;
+
+  @override
+  Future<void> muat({String? uid}) async {}
 }
 
 class _ServicePalsu extends GeocodingService {

@@ -49,12 +49,12 @@ class PriceFilterSlider extends StatelessWidget {
               Text(
                 Formatters.rupiahSingkat(KosFilter.hargaMinimum),
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
               Text(
                 Formatters.rupiahSingkat(KosFilter.hargaMaksimum),
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -85,7 +85,7 @@ class _KotakHarga extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.pinkLighter,
+        color: AppColors.accentSoft,
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
       ),
       child: Column(
@@ -94,7 +94,7 @@ class _KotakHarga extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: AppColors.textMuted),
+                ?.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 2),
           Text(

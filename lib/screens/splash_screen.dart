@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.coral,
+      backgroundColor: AppColors.secondary,
       body: SafeArea(
         child: Stack(
           children: [
@@ -84,12 +84,12 @@ class _SplashScreenState extends State<SplashScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const BrandLogo(size: 118, foreground: AppColors.coral),
+                  const BrandLogo(size: 118, foreground: AppColors.onPrimary),
                   const SizedBox(height: 28),
                   Text(
                     AppConfig.appName,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: AppColors.white,
+                      color: AppColors.surface,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.4,
                     ),
@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   Text(
                     AppConfig.tagline,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.white.withValues(alpha: 0.9),
+                      color: AppColors.surface.withValues(alpha: 0.9),
                     ),
                   ),
                 ],
@@ -116,14 +116,14 @@ class _SplashScreenState extends State<SplashScreen> {
                       height: 24,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.4,
-                        color: AppColors.white,
+                        color: AppColors.surface,
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Menyiapkan kos sekitar kampus...',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.white.withValues(alpha: 0.85),
+                        color: AppColors.surface.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
@@ -151,7 +151,7 @@ class _Ornamen extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.white.withValues(alpha: opacity),
+        color: AppColors.surface.withValues(alpha: opacity),
       ),
     );
   }

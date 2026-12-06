@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../config/app_theme.dart';
+
 /// Tombol utama berbentuk pill dengan status loading.
 ///
 /// Dipakai ulang di Login, Registrasi, Form, dan Filter agar gaya tombol
@@ -33,7 +35,7 @@ class PrimaryButton extends StatelessWidget {
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.4,
-              color: Colors.white,
+              color: AppColors.onPrimary,
             ),
           )
         : Row(

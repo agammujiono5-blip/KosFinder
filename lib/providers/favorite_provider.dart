@@ -6,6 +6,8 @@ import '../config/firebase_config.dart';
 import '../models/kos.dart';
 import '../services/auth_service.dart';
 import '../services/local_db_service.dart';
+import '../services/prefs_service.dart';
+import '../utils/error_messages.dart';
 
 /// Provider favorit lintas halaman (Job 9).
 ///
@@ -40,8 +42,9 @@ class FavoriteProvider extends ChangeNotifier {
 
     Future<void>.microtask(() async {
       if (uid == null) {
-        // Hanya kosongkan favorit di memori. Cache sqflite dibiarkan agar
-        // masih tampil saat Firebase tidak aktif (mode offline/demo).
+        // Kosongkan favorit di memori. Cache sqflite dibiarkan agar masih
+        // tampil saat Firebase tidak aktif (mode offline/demo), tetapi
+        // ditandai bukan milik akun mana pun.
         _ids = <String>{};
         _pesanError = null;
         notifyListeners();
@@ -52,10 +55,23 @@ class FavoriteProvider extends ChangeNotifier {
   }
 
   /// Memuat favorit milik [uid]. Jika Firebase tidak siap, pakai cache.
+  ///
+  /// Cache sqflite dibersihkan lebih dulu bila penanda UID terakhir berbeda
+  /// (mis. akun berganti tanpa logout), supaya favorit akun lama tidak
+  /// tampil untuk akun baru.
   Future<void> muat({required String? uid}) async {
     _memuat = true;
     _pesanError = null;
     notifyListeners();
+
+    if (uid != null) {
+      final String? uidCache = PrefsService.instance.favoritUid;
+      if (uidCache != null && uidCache != uid) {
+        await _localDb.simpanFavorit(const <String>{});
+        _ids = <String>{};
+      }
+      await PrefsService.instance.simpanFavoritUid(uid);
+    }
 
     final Set<String> cache = await _localDb.bacaFavorit();
     if (cache.isNotEmpty) _ids = cache;
@@ -71,7 +87,7 @@ class FavoriteProvider extends ChangeNotifier {
       await _localDb.simpanFavorit(_ids);
     } catch (error) {
       // Offline: data cache tetap dipakai, pengguna diberi tahu lewat UI.
-      _pesanError = error.toString();
+      _pesanError = ErrorMessages.from(error);
     } finally {
       _memuat = false;
       notifyListeners();
@@ -107,7 +123,7 @@ class FavoriteProvider extends ChangeNotifier {
       return !sedangFavorit;
     } catch (error) {
       _ids = sebelumnya;
-      _pesanError = error.toString();
+      _pesanError = ErrorMessages.from(error);
       notifyListeners();
       return sedangFavorit;
     }

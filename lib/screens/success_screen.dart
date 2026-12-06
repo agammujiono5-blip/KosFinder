@@ -43,7 +43,7 @@ class SuccessScreen extends StatelessWidget {
                 width: 200,
                 height: 200,
                 decoration: BoxDecoration(
-                  color: AppColors.pinkLighter,
+                  color: AppColors.accentSoft,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -64,27 +64,29 @@ class SuccessScreen extends StatelessWidget {
                       width: 148,
                       height: 148,
                       decoration: BoxDecoration(
-                        color: AppColors.coral.withValues(alpha: 0.12),
+                        color: AppColors.secondary.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Center(
                         child: Container(
                           width: 104,
                           height: 104,
-                          decoration: const BoxDecoration(
-                            color: AppColors.coral,
+                          decoration: BoxDecoration(
+                            color: AppColors.secondary,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: Color(0x33F4585A),
+                                color: AppColors.secondary.withValues(
+                                  alpha: 0.2,
+                                ),
                                 blurRadius: 24,
-                                offset: Offset(0, 10),
+                                offset: const Offset(0, 10),
                               ),
                             ],
                           ),
                           child: const Icon(
                             Icons.check_rounded,
-                            color: Colors.white,
+                            color: AppColors.onPrimary,
                             size: 60,
                           ),
                         ),
@@ -103,7 +105,7 @@ class SuccessScreen extends StatelessWidget {
                     message,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.textMuted, height: 1.5),
+                        ?.copyWith(color: AppColors.textSecondary, height: 1.5),
                   ),
                   const Spacer(),
                   ElevatedButton(

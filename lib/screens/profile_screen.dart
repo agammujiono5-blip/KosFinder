@@ -12,7 +12,7 @@ import '../widgets/user_avatar.dart';
 /// Profil & Pengaturan (/profile) - Job 9, 10, 12.
 ///
 /// Isi: kartu profil coral, ringkasan statistik, menu (Kelola Akun,
-/// Kos yang Saya Simpan, Favorit, Tema Terang/Gelap, Keluar).
+/// Kos yang Saya Simpan, Booking Kos, Tema Terang/Gelap, Keluar).
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -75,7 +75,7 @@ class ProfileScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.coral,
+                color: AppColors.secondary,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
                 boxShadow: AppTheme.softShadow,
               ),
@@ -97,7 +97,7 @@ class ProfileScreen extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
-                                    color: Colors.white,
+                                    color: AppColors.onPrimary,
                                     fontWeight: FontWeight.w700,
                                   ),
                             ),
@@ -107,7 +107,7 @@ class ProfileScreen extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: Colors.white70),
+                                  ?.copyWith(color: AppColors.accent),
                             ),
                           ],
                         ),
@@ -147,13 +147,13 @@ class ProfileScreen extends StatelessWidget {
               icon: Icons.bookmark_rounded,
               label: 'Kos yang Saya Simpan',
               subtitle: 'Lihat dan kelola kos yang kamu simpan',
-              onTap: () => Navigator.of(context).pushNamed(AppRoutes.myKos),
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.favorites),
             ),
             _MenuTile(
-              icon: Icons.favorite_rounded,
-              label: 'Favorit',
-              subtitle: 'Kos yang kamu tandai dengan hati',
-              onTap: () => Navigator.of(context).pushNamed(AppRoutes.favorites),
+              icon: Icons.event_available_rounded,
+              label: 'Booking Kos',
+              subtitle: 'Kelola pemesanan kosmu (tambah, ubah, hapus)',
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.booking),
             ),
 
             const _JudulMenu('Pengaturan'),
@@ -166,7 +166,7 @@ class ProfileScreen extends StatelessWidget {
               subtitle: 'Ketuk untuk berganti tema',
               trailing: Switch(
                 value: settings.temaGelap,
-                activeThumbColor: AppColors.coral,
+                activeThumbColor: AppColors.secondary,
                 onChanged: (bool nilai) => settings.ubahTema(nilai),
               ),
               onTap: settings.toggleTema,
@@ -198,7 +198,7 @@ class ProfileScreen extends StatelessWidget {
               icon: Icons.logout_rounded,
               label: 'Keluar',
               subtitle: 'Logout dari akun ini',
-              warna: AppColors.danger,
+              warna: AppColors.error,
               onTap: () => _keluar(context),
             ),
           ],
@@ -212,7 +212,10 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       applicationName: 'KosFinder',
       applicationVersion: '1.0.0',
-      applicationIcon: const Icon(Icons.home_rounded, color: AppColors.coral),
+      applicationIcon: const Icon(
+        Icons.home_rounded,
+        color: AppColors.secondary,
+      ),
       children: const [
         Text(
           'Aplikasi pencarian kos sekitar kampus. Data kos disimpan di '
@@ -236,7 +239,7 @@ class _Statistik extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: AppColors.onPrimary.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
         ),
         child: Column(
@@ -246,13 +249,15 @@ class _Statistik extends StatelessWidget {
               nilai,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall
-                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: AppColors.onPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Text(
               label,
               style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: Colors.white70),
+                  ?.copyWith(color: AppColors.accent),
             ),
           ],
         ),
@@ -272,8 +277,10 @@ class _JudulMenu extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       child: Text(
         teks,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -308,10 +315,10 @@ class _MenuTile extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: (warna ?? AppColors.coral).withValues(alpha: 0.12),
+            color: (warna ?? AppColors.secondary).withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: warna ?? AppColors.coral, size: 21),
+          child: Icon(icon, color: warna ?? AppColors.secondary, size: 21),
         ),
         title: Text(
           label,
@@ -325,11 +332,14 @@ class _MenuTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
         trailing:
             trailing ??
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textSecondary,
+            ),
         onTap: onTap,
       ),
     );

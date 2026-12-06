@@ -57,13 +57,13 @@ class ErrorView extends StatelessWidget {
               width: 88,
               height: 88,
               decoration: const BoxDecoration(
-                color: AppColors.pinkLighter,
+                color: AppColors.accentSoft,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.wifi_off_rounded,
                 size: 42,
-                color: AppColors.danger,
+                color: AppColors.error,
               ),
             ),
             const SizedBox(height: 20),
@@ -78,7 +78,7 @@ class ErrorView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.textMuted),
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -125,10 +125,10 @@ class EmptyView extends StatelessWidget {
               width: 96,
               height: 96,
               decoration: const BoxDecoration(
-                color: AppColors.pinkLighter,
+                color: AppColors.accentSoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 44, color: AppColors.coral),
+              child: Icon(icon, size: 44, color: AppColors.secondary),
             ),
             const SizedBox(height: 20),
             Text(
@@ -143,7 +143,7 @@ class EmptyView extends StatelessWidget {
                 message!,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
             ],
             if (actionLabel != null && onAction != null) ...[

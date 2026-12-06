@@ -64,13 +64,13 @@ class KosCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.coral,
+                      color: AppColors.secondary,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '${Formatters.rupiahSingkat(kos.harga)} /bln',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -80,7 +80,7 @@ class KosCard extends StatelessWidget {
                   top: 8,
                   right: 8,
                   child: Material(
-                    color: Colors.white.withValues(alpha: 0.92),
+                    color: AppColors.onPrimary.withValues(alpha: 0.92),
                     shape: const CircleBorder(),
                     child: IconButton(
                       tooltip: isDisimpan
@@ -91,7 +91,7 @@ class KosCard extends StatelessWidget {
                         isDisimpan
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
-                        color: AppColors.coral,
+                        color: AppColors.secondary,
                       ),
                     ),
                   ),
@@ -106,7 +106,7 @@ class KosCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.95),
+                        color: AppColors.onPrimary.withValues(alpha: 0.95),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
@@ -115,7 +115,7 @@ class KosCard extends StatelessWidget {
                           const Icon(
                             Icons.bookmark_added_rounded,
                             size: 16,
-                            color: AppColors.coralDark,
+                            color: AppColors.primary,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -125,7 +125,7 @@ class KosCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
-                                    color: AppColors.coralDark,
+                                    color: AppColors.primary,
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
@@ -138,7 +138,7 @@ class KosCard extends StatelessWidget {
                               ),
                               minimumSize: const Size(0, 30),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              foregroundColor: AppColors.coralDark,
+                              foregroundColor: AppColors.primary,
                               textStyle: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -174,7 +174,7 @@ class KosCard extends StatelessWidget {
                         Formatters.rupiah(kos.harga),
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(
-                              color: AppColors.coral,
+                              color: AppColors.secondary,
                               fontWeight: FontWeight.w700,
                             ),
                       ),
@@ -186,7 +186,7 @@ class KosCard extends StatelessWidget {
                       const Icon(
                         Icons.location_on_outlined,
                         size: 14,
-                        color: AppColors.textMuted,
+                        color: AppColors.textSecondary,
                       ),
                       const SizedBox(width: 2),
                       Expanded(
@@ -195,7 +195,7 @@ class KosCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppColors.textMuted),
+                              ?.copyWith(color: AppColors.textSecondary),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -205,13 +205,13 @@ class KosCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pinkLighter,
+                          color: AppColors.accentSoft,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           kos.kategori,
                           style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: AppColors.coralDark),
+                              ?.copyWith(color: AppColors.primary),
                         ),
                       ),
                     ],
@@ -231,13 +231,13 @@ class KosCard extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.pinkLighter,
+                                color: AppColors.accentSoft,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 f,
                                 style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(color: AppColors.textMuted),
+                                    ?.copyWith(color: AppColors.textSecondary),
                               ),
                             ),
                           )

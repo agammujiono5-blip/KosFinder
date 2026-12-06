@@ -87,14 +87,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           width: 84,
                           height: 84,
                           decoration: const BoxDecoration(
-                            color: AppColors.coral,
+                            color: AppColors.secondary,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             (widget.profil?.inisial ?? '?'),
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.onPrimary,
                               fontSize: 34,
                               fontWeight: FontWeight.w700,
                             ),

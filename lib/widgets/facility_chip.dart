@@ -42,8 +42,12 @@ class FacilityChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color foreground = selected ? AppColors.white : AppColors.textDark;
-    final Color background = selected ? AppColors.coral : AppColors.pinkLighter;
+    final Color foreground = selected
+        ? AppColors.onPrimary
+        : AppColors.textPrimary;
+    final Color background = selected
+        ? AppColors.secondary
+        : AppColors.accentSoft;
 
     final Widget isi = Row(
       mainAxisSize: MainAxisSize.min,
@@ -88,7 +92,7 @@ class FacilityChip extends StatelessWidget {
       padding: padding,
       label: isi,
       backgroundColor: background,
-      selectedColor: AppColors.coral,
+      selectedColor: AppColors.secondary,
       shape: const StadiumBorder(side: BorderSide.none),
     );
   }

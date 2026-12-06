@@ -14,7 +14,7 @@ class FormMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (message == null || message!.isEmpty) return const SizedBox.shrink();
 
-    final Color warna = isError ? AppColors.danger : AppColors.success;
+    final Color warna = isError ? AppColors.error : AppColors.success;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

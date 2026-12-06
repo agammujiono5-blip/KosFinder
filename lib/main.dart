@@ -6,6 +6,7 @@ import 'config/app_config.dart';
 import 'config/app_theme.dart';
 import 'config/firebase_config.dart';
 import 'providers/auth_provider.dart';
+import 'providers/booking_provider.dart';
 import 'providers/favorite_provider.dart';
 import 'providers/kos_provider.dart';
 import 'providers/settings_provider.dart';
@@ -85,6 +86,15 @@ class _KosFinderAppState extends State<KosFinderApp> {
           create: (_) => FavoriteProvider(),
           update: (_, auth, favorites) {
             final FavoriteProvider provider = favorites ?? FavoriteProvider();
+            provider.sinkronDenganAuth(auth.uid);
+            return provider;
+          },
+        ),
+        // Booking kos juga mengikuti pengguna yang sedang login.
+        ChangeNotifierProxyProvider<AuthProvider, BookingProvider>(
+          create: (_) => BookingProvider(),
+          update: (_, auth, booking) {
+            final BookingProvider provider = booking ?? BookingProvider();
             provider.sinkronDenganAuth(auth.uid);
             return provider;
           },

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_config.dart';
 import '../config/firebase_config.dart';
 import '../config/app_theme.dart';
 import '../models/kos.dart';
 import '../models/kos_filter.dart';
 import '../models/lokasi_kampus.dart';
-import '../providers/auth_provider.dart';
 import '../providers/favorite_provider.dart';
 import '../providers/kos_provider.dart';
 import '../providers/settings_provider.dart';
@@ -66,8 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Data contoh dibaca dari cache offline. CRUD dan login butuh Firebase '
-          'aktif (periksa koneksi lalu buka ulang aplikasi).',
+          'Data contoh dibaca dari cache offline. Login dan sinkronisasi '
+          'butuh Firebase aktif (periksa koneksi lalu buka ulang aplikasi).',
         ),
       ),
     );
@@ -148,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ? SnackBarAction(
                 label: 'Lihat',
                 onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.myKos),
+                    Navigator.of(context).pushNamed(AppRoutes.favorites),
               )
             : null,
       ),
@@ -156,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _bukaSimpanan() {
-    Navigator.of(context).pushNamed(AppRoutes.myKos);
+    Navigator.of(context).pushNamed(AppRoutes.favorites);
   }
 
   Future<void> _ubahKategori(String kategori) async {
@@ -194,15 +192,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       drawer: const AppDrawer(),
-      // Tanpa FAB tambah kos: aplikasi ini untuk pencari kos. Penambahan kos
-      // hanya akses pemilik/admin dan tidak ditampilkan di alur pengguna.
+      // Tanpa FAB tambah kos: aplikasi ini untuk pencari kos, bukan pemilik.
+      // Data kos diisi oleh pengelola lewat Firebase Console.
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(
           children: [
             const Icon(
               Icons.location_on_rounded,
-              color: AppColors.coral,
+              color: AppColors.secondary,
               size: 20,
             ),
             const SizedBox(width: 4),
@@ -214,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     'Lokasi kamu',
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: AppColors.textMuted),
+                        ?.copyWith(color: AppColors.textSecondary),
                   ),
                   InkWell(
                     onTap: _gantiLokasi,
@@ -235,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const Icon(
                           Icons.edit_location_alt_outlined,
                           size: 16,
-                          color: AppColors.coral,
+                          color: AppColors.secondary,
                         ),
                       ],
                     ),
@@ -309,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   '${daftar.length} kos',
                   style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: AppColors.textMuted),
+                      ?.copyWith(color: AppColors.textSecondary),
                 ),
               ],
             ),
@@ -347,11 +345,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: EmptyView(
           title: 'Belum ada kos',
           message:
-              'Database masih kosong. Muat data contoh lewat tombol di '
-              'bawah ini, atau periksa koneksi lalu muat ulang.',
+              'Daftar kos masih kosong. Muat data contoh untuk melihat '
+              'tampilan aplikasi, atau periksa koneksi lalu muat ulang.',
           icon: Icons.holiday_village_rounded,
           actionLabel: 'Muat Data Contoh',
-          onAction: _seedContoh,
+          onAction: _muatDataContoh,
         ),
       );
     }
@@ -394,31 +392,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Seed 8 data contoh ke Firestore (untuk demo/pengujian).
-  Future<void> _seedContoh() async {
-    final AuthProvider auth = context.read<AuthProvider>();
-    final String owner = auth.uid ?? AppConfig.demoOwnerId;
-
-    try {
-      final int jumlah = await context.read<KosProvider>().seedDataContoh(
-        owner,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            jumlah > 0
-                ? '$jumlah data contoh berhasil ditambahkan.'
-                : 'Data sudah ada, seed dilewati.',
-          ),
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat data contoh: $error')),
-      );
-    }
+  /// Menampilkan 8 data contoh di perangkat saja (tanpa menulis ke
+  /// Firestore), untuk demo saat database masih kosong atau offline.
+  Future<void> _muatDataContoh() async {
+    final KosProvider kos = context.read<KosProvider>();
+    await kos.muatDataContoh();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Data contoh dimuat di perangkat.')),
+    );
   }
 }
 
@@ -468,9 +450,9 @@ class _KolomCari extends StatelessWidget {
         Badge(
           isLabelVisible: jumlahFilter > 0,
           label: Text('$jumlahFilter'),
-          backgroundColor: AppColors.coral,
+          backgroundColor: AppColors.secondary,
           child: Material(
-            color: AppColors.coral,
+            color: AppColors.secondary,
             borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
@@ -478,7 +460,7 @@ class _KolomCari extends StatelessWidget {
               child: const SizedBox(
                 width: 56,
                 height: 56,
-                child: Icon(Icons.tune_rounded, color: Colors.white),
+                child: Icon(Icons.tune_rounded, color: AppColors.onPrimary),
               ),
             ),
           ),
@@ -541,7 +523,7 @@ class _BannerTerdekat extends StatelessWidget {
       decoration: BoxDecoration(
         // Warna maroon spesifik dari desain (disimpan lokal agar warna
         // banner tetap sama di tema gelap).
-        color: AppColors.maroon,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
         boxShadow: AppTheme.softShadow,
       ),
@@ -555,7 +537,7 @@ class _BannerTerdekat extends StatelessWidget {
                 Text(
                   'Kos Terdekat dari Kampus',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -564,15 +546,18 @@ class _BannerTerdekat extends StatelessWidget {
                   '$jumlah kos siap dilihat di sekitar $namaLokasi',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.onPrimary.withValues(alpha: 0.85),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextButton.icon(
                   onPressed: onGantiLokasi,
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    foregroundColor: AppColors.onPrimary,
+                    backgroundColor: AppColors.onPrimary.withValues(
+                      alpha: 0.16,
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 4,
@@ -586,7 +571,7 @@ class _BannerTerdekat extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Material(
-            color: Colors.white.withValues(alpha: 0.14),
+            color: AppColors.onPrimary.withValues(alpha: 0.14),
             shape: const CircleBorder(),
             child: IconButton(
               tooltip: 'Muat ulang',
@@ -597,10 +582,13 @@ class _BannerTerdekat extends StatelessWidget {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                       ),
                     )
-                  : const Icon(Icons.refresh_rounded, color: Colors.white),
+                  : const Icon(
+                      Icons.refresh_rounded,
+                      color: AppColors.onPrimary,
+                    ),
             ),
           ),
         ],
@@ -621,18 +609,18 @@ class _InfoBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.pinkLighter,
+        color: AppColors.accentSoft,
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.coralDark),
+          Icon(icon, size: 18, color: AppColors.primary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               teks,
               style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.coralDark),
+                  ?.copyWith(color: AppColors.primary),
             ),
           ),
         ],
@@ -659,7 +647,7 @@ class _RingkasanFilter extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.pinkSoft),
+        border: Border.all(color: AppColors.accent),
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
       ),
       child: Row(
@@ -667,7 +655,7 @@ class _RingkasanFilter extends StatelessWidget {
           const Icon(
             Icons.filter_alt_rounded,
             size: 18,
-            color: AppColors.coral,
+            color: AppColors.secondary,
           ),
           const SizedBox(width: 8),
           Expanded(

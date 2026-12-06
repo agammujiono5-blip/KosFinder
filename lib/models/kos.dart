@@ -130,9 +130,12 @@ class Kos {
 
   /// Bentuk dokumen Firestore. `createdAt` disimpan sebagai Timestamp agar
   /// bisa diurutkan langsung di server.
+  ///
+  /// `id` sengaja TIDAK ditulis: ID dokumen Firestore adalah sumber
+  /// kebenaran. Menyimpan `id` di dalam field membuat salinan ID bisa
+  /// berbeda dari `doc.id` dan menimpanya saat dokumen dibaca.
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
-      'id': id,
       'nama': nama,
       'harga': harga,
       'alamat': alamat,

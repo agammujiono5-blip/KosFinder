@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../routes.dart';
@@ -9,19 +8,16 @@ import '../services/prefs_service.dart';
 import '../services/social_auth_service.dart';
 import '../utils/error_messages.dart';
 import '../utils/validators.dart';
-import '../widgets/auth_scaffold.dart';
-import '../widgets/brand_logo.dart';
-import '../widgets/form_message.dart';
 import '../widgets/social_brand_logos.dart';
-import '../widgets/social_login_buttons.dart';
 
-/// Halaman login (/login) - tampilan elegan dengan header brand dan kartu form.
+/// Halaman Masuk (/login) - Job 12.
 ///
-/// Alur: validasi form -> AuthProvider.login() -> Firebase Auth ->
-/// profil dibaca dari Firestore oleh provider -> masuk ke Beranda.
+/// Desain mengadaptasi pola "Clean Minimal Sign-In": satu kartu di tengah
+/// layar berisi ikon, judul, dua kolom isian, tombol utama bergradasi,
+/// divider putus-putus, dan tombol sosial seragam.
 ///
-/// Desain: header coral lembut dengan logo dan aksen dekoratif, lalu kartu
-/// form putih yang ringan agar fokus utama tetap pada proses masuk.
+/// Logika tidak berubah: autentikasi tetap lewat [AuthProvider] dan
+/// navigasi tetap `pushNamedAndRemoveUntil(AppRoutes.home)`.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -29,30 +25,29 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final FocusNode _sandiFocus = FocusNode();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  /// Validasi tampilan: hanya dijalankan untuk field yang sudah disentuh.
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
   bool _ingatSaya = true;
   bool _sandiTersembunyi = true;
   bool _sedangMasuk = false;
   String? _pesanError;
 
-  /// Mode tema terakhir, untuk memilih warna latar/teks minimalis.
-  bool _gelap = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Tema tersedia pertama kali di sini (bukan di initState).
-    _gelap = Theme.of(context).brightness == Brightness.dark;
-  }
+  late final AnimationController _animasi;
+  late final Animation<double> _fade;
+  late final Animation<Offset> _slide;
 
   @override
   void initState() {
     super.initState();
+
     // Email tersimpan dari fitur "Ingat saya" (SharedPreferences).
     final String? emailTersimpan = PrefsService.instance.emailDiingat;
     if (emailTersimpan != null) {
@@ -60,18 +55,59 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       _ingatSaya = false;
     }
+
+    // Animasi masuk halus: memudar sambil naik sedikit (±500 ms).
+    _animasi = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _fade = CurvedAnimation(parent: _animasi, curve: Curves.easeOutCubic);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.045),
+      end: Offset.zero,
+    ).animate(_fade);
+    _animasi.forward();
   }
 
   @override
   void dispose() {
+    _animasi.dispose();
     _sandiFocus.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+  /// Validasi tambahan di lapisan tampilan (bukan mengganti [Validators]).
+  String? _validasiTampilan() {
+    final String email = _emailController.text.trim();
+    final String sandi = _passwordController.text;
+
+    if (email.isEmpty && sandi.isEmpty) {
+      return 'Masukkan email dan kata sandi.';
+    }
+    if (email.isEmpty) return 'Masukkan email dan kata sandi.';
+    if (sandi.isEmpty) return 'Masukkan email dan kata sandi.';
+    if (Validators.email(email) != null) {
+      return 'Masukkan alamat email yang valid.';
+    }
+    return null;
+  }
+
   Future<void> _masuk() async {
     if (_sedangMasuk) return;
+
+    // Tampilkan pesan ringkas lebih dulu untuk kasus kosong/format salah.
+    final String? pesanTampilan = _validasiTampilan();
+    if (pesanTampilan != null) {
+      setState(() {
+        _pesanError = pesanTampilan;
+        _autovalidate = AutovalidateMode.onUserInteraction;
+      });
+      _formKey.currentState?.validate();
+      return;
+    }
+
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     FocusScope.of(context).unfocus();
@@ -141,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final String? kesalahan = Validators.email(_emailController.text);
     if (kesalahan != null) {
       setState(
-        () => _pesanError = 'Isi email valid dulu untuk reset kata sandi.',
+        () => _pesanError = 'Masukkan alamat email yang valid untuk reset.',
       );
       return;
     }
@@ -166,348 +202,439 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _keDaftar() {
+    Navigator.of(context).pushReplacementNamed(AppRoutes.register);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bool gelap = _gelap;
-    final Color warnaTeks = gelap ? AppColors.darkText : AppColors.textDark;
-    final Color warnaLatar = gelap
-        ? AppColors.darkBackground
-        : const Color(0xFFFFF8F8);
-    final Color warnaKartu = gelap ? AppColors.darkSurface : AppColors.white;
+    final bool gelap = Theme.of(context).brightness == Brightness.dark;
+    final Color latar = gelap ? AppColors.darkBackground : AppColors.background;
+    final Color teksUtama = gelap ? AppColors.darkText : AppColors.textPrimary;
+    final Color teksRedup = gelap
+        ? AppColors.darkTextSecondary
+        : AppColors.textSecondary;
 
-    return AuthScaffold(
-      // Tanpa panah kembali: login adalah titik awal; keluar lewat tombol
-      // back sistem, daftar lewat tombol "Belum punya akun? Daftar".
-      showBackButton: false,
-      // Judul juga dipakai sebagai label aksesibilitas halaman.
-      title: 'Selamat Datang Kembali',
-      subtitle: 'Masuk untuk melihat kos di sekitar kampusmu.',
-      style: AuthScaffoldStyle.minimalis,
-      backgroundColor: warnaLatar,
-      backgroundColorTop: gelap
-          ? AppColors.darkBackground
-          : const Color(0xFFFFE8E8),
-      backgroundColorBottom: warnaLatar,
-      foregroundColor: warnaTeks,
-      // Form wajib membungkus kedua kolom isian agar tombol Masuk
-      // memvalidasi email & kata sandi sekaligus.
+    return Scaffold(
+      backgroundColor: latar,
+      // Aman saat keyboard muncul & layar kecil: seluruh isi dapat digulir.
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // Dekorasi blob gradient lavender–indigo di pojok atas.
+            const Positioned.fill(child: _DekorasiLatar()),
+
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double paddingHorizontal = constraints.maxWidth < 360
+                    ? 16
+                    : 24;
+
+                return SingleChildScrollView(
+                  // Padding bawah besar agar kartu tidak tertutup keyboard.
+                  padding: EdgeInsets.fromLTRB(
+                    paddingHorizontal,
+                    24,
+                    paddingHorizontal,
+                    32,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 56,
+                    ),
+                    child: Center(
+                      child: FadeTransition(
+                        opacity: _fade,
+                        child: SlideTransition(
+                          position: _slide,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 400),
+                            child: _kartu(
+                              gelap: gelap,
+                              teksUtama: teksUtama,
+                              teksRedup: teksRedup,
+                              paddingHorizontal: constraints.maxWidth < 360
+                                  ? 20
+                                  : 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _kartu({
+    required bool gelap,
+    required Color teksUtama,
+    required Color teksRedup,
+    required double paddingHorizontal,
+  }) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        paddingHorizontal,
+        32,
+        paddingHorizontal,
+        28,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            gelap ? AppColors.darkSurface : AppColors.background,
+            gelap ? AppColors.darkSurfaceAlt : AppColors.surface,
+          ],
+        ),
+        border: Border.all(
+          color: gelap ? AppColors.darkBorder : AppColors.border,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.secondary.withValues(alpha: 0.14),
+            blurRadius: 32,
+            spreadRadius: -4,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
       child: Form(
         key: _formKey,
+        autovalidateMode: _autovalidate,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _HeaderLogin(gelap: gelap),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-              decoration: BoxDecoration(
-                color: warnaKartu,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: gelap
-                    ? const <BoxShadow>[]
-                    : const <BoxShadow>[
-                        BoxShadow(
-                          color: Color(0x18000000),
-                          blurRadius: 28,
-                          offset: Offset(0, 12),
-                        ),
-                      ],
-                border: gelap
-                    ? Border.all(color: Colors.white.withValues(alpha: 0.06))
-                    : null,
+            // 1. Kotak ikon 56x56 bergradasi navy → indigo.
+            Center(
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: AppTheme.primaryGradient,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.22),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.login_rounded,
+                  size: 28,
+                  color: AppColors.onPrimary,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FormMessage(message: _pesanError),
-                  _LabelInput(
-                    label: 'Email',
-                    child: _BidangLogin(
-                      field: TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const <String>[AutofillHints.email],
-                        onFieldSubmitted: (_) => _sandiFocus.requestFocus(),
-                        decoration: const InputDecoration(
-                          hintText: 'nama@email.com',
-                          prefixIcon: Icon(
-                            Icons.alternate_email_rounded,
-                            size: 20,
-                          ),
-                        ),
-                        validator: Validators.email,
-                      ),
+            ),
+            const SizedBox(height: 20),
+
+            // 2-3. Judul & subjudul.
+            Text(
+              'Selamat datang kembali',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 24,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                color: teksUtama,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Masuk untuk melihat kos di sekitar kampusmu.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, height: 1.45, color: teksRedup),
+            ),
+            const SizedBox(height: 24),
+
+            // 4. Email.
+            _LabelInput(
+              label: 'Email',
+              warnaLabel: teksUtama,
+              child: TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const <String>[AutofillHints.email],
+                onFieldSubmitted: (_) => _sandiFocus.requestFocus(),
+                style: TextStyle(color: teksUtama, fontSize: 15),
+                decoration: const InputDecoration(
+                  hintText: 'nama@email.com',
+                  prefixIcon: Icon(Icons.mail_outline_rounded, size: 18),
+                ),
+                validator: Validators.email,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 5. Kata sandi + toggle tampil/sembunyi.
+            _LabelInput(
+              label: 'Kata sandi',
+              warnaLabel: teksUtama,
+              child: TextFormField(
+                controller: _passwordController,
+                focusNode: _sandiFocus,
+                obscureText: _sandiTersembunyi,
+                textInputAction: TextInputAction.done,
+                autofillHints: const <String>[AutofillHints.password],
+                onFieldSubmitted: (_) => _masuk(),
+                style: TextStyle(color: teksUtama, fontSize: 15),
+                decoration: InputDecoration(
+                  hintText: 'Masukkan kata sandi',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+                  suffixIcon: IconButton(
+                    tooltip: _sandiTersembunyi
+                        ? 'Tampilkan kata sandi'
+                        : 'Sembunyikan kata sandi',
+                    onPressed: () =>
+                        setState(() => _sandiTersembunyi = !_sandiTersembunyi),
+                    icon: Icon(
+                      _sandiTersembunyi
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      size: 20,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  _LabelInput(
-                    label: 'Kata sandi',
-                    // "Lupa kata sandi?" menempel di pojok kanan.
-                    action: TextButton(
-                      onPressed: _sedangMasuk ? null : _lupaPassword,
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 28),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: const Text(
-                        'Lupa kata sandi?',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.coralDark,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    child: _BidangLogin(
-                      field: TextFormField(
-                        controller: _passwordController,
-                        focusNode: _sandiFocus,
-                        obscureText: _sandiTersembunyi,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const <String>[AutofillHints.password],
-                        onFieldSubmitted: (_) => _masuk(),
-                        decoration: InputDecoration(
-                          hintText: 'Masukkan kata sandi',
-                          prefixIcon: const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 20,
-                          ),
-                          suffixIcon: IconButton(
-                            tooltip: _sandiTersembunyi
-                                ? 'Tampilkan kata sandi'
-                                : 'Sembunyikan kata sandi',
-                            onPressed: () => setState(
-                              () => _sandiTersembunyi = !_sandiTersembunyi,
-                            ),
-                            icon: Icon(
-                              _sandiTersembunyi
-                                  ? Icons.visibility_off_rounded
-                                  : Icons.visibility_rounded,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                        validator: (String? nilai) => (nilai ?? '').isEmpty
-                            ? 'Kata sandi wajib diisi'
-                            : null,
-                      ),
+                ),
+                validator: (String? nilai) =>
+                    (nilai ?? '').isEmpty ? 'Kata sandi wajib diisi' : null,
+              ),
+            ),
+
+            // 6. Baris bantuan: "Ingat saya" (kiri) + "Lupa kata sandi?".
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints c) {
+                final Widget ingat = _IngatSaya(
+                  nilai: _ingatSaya,
+                  warnaTeks: teksRedup,
+                  onChanged: (bool nilai) => setState(() => _ingatSaya = nilai),
+                );
+                final Widget lupa = TextButton(
+                  onPressed: _sedangMasuk ? null : _lupaPassword,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Lupa kata sandi?',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: gelap ? AppColors.accent : AppColors.secondary,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => setState(() => _ingatSaya = !_ingatSaya),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: Transform.scale(
-                                scale: 0.8,
-                                child: Checkbox(
-                                  value: _ingatSaya,
-                                  activeColor: AppColors.coral,
-                                  side: BorderSide(
-                                    color: warnaTeks.withValues(alpha: 0.35),
-                                    width: 1.5,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  onChanged: (bool? nilai) => setState(
-                                    () => _ingatSaya = nilai ?? false,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                'Ingat saya',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: warnaTeks,
-                                ),
-                              ),
-                            ),
-                          ],
+                );
+                // Layar sangat sempit: tumpuk agar tidak meluber.
+                if (c.maxWidth < 260) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      ingat,
+                      Align(alignment: Alignment.centerRight, child: lupa),
+                    ],
+                  );
+                }
+                return Row(
+                  children: <Widget>[
+                    Flexible(child: ingat),
+                    const SizedBox(width: 8),
+                    lupa,
+                  ],
+                );
+              },
+            ),
+
+            // 6b. Pesan error inline (merah) di kiri.
+            if (_pesanError != null && _pesanError!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1.5),
+                      child: Icon(
+                        Icons.error_outline_rounded,
+                        size: 15,
+                        color: AppColors.error,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _pesanError!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: AppColors.error,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 54,
-                    child: FilledButton(
-                      onPressed: _sedangMasuk ? null : _masuk,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.coral,
-                        foregroundColor: AppColors.white,
-                        disabledBackgroundColor: AppColors.coral.withValues(
-                          alpha: 0.6,
-                        ),
-                        disabledForegroundColor: AppColors.white,
-                        elevation: 4,
-                        shadowColor: AppColors.coral.withValues(alpha: 0.35),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                  ],
+                ),
+              ),
+
+            const SizedBox(height: 18),
+
+            // 7. Tombol utama: gradasi navy → indigo, tinggi 52.
+            SizedBox(
+              height: 52,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: AppTheme.primaryGradient,
+                  boxShadow: _sedangMasuk
+                      ? const <BoxShadow>[]
+                      : <BoxShadow>[
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.24),
+                            blurRadius: 18,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _sedangMasuk ? null : _masuk,
+                    child: Center(
                       child: _sedangMasuk
                           ? const SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.4,
-                                color: AppColors.white,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.onPrimary,
+                                ),
                               ),
                             )
-                          : const Text('Masuk'),
+                          : const Text(
+                              'Masuk',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onPrimary,
+                              ),
+                            ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Divider(color: warnaTeks.withValues(alpha: 0.1)),
-                      ),
-                      Flexible(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            'atau masuk dengan',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: gelap
-                                  ? AppColors.darkTextMuted
-                                  : AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Divider(color: warnaTeks.withValues(alpha: 0.1)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  // Login sosial (Job 9): hanya logo, tanpa teks.
-                  // Lingkaran 35 px dengan kotak logo 18 px yang sama
-                  // (optical sizing per merek) agar bobot visual konsisten.
-                  // Jarak 10 px dipilih karena tiap tombol punya area sentuh
-                  // 44 px, sehingga celah antar-lingkaran tetap ~19 px.
-                  // Wajib satu baris: Row (bukan Wrap) agar tidak pernah
-                  // turun ke baris kedua.
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      TombolSosialIkon(
-                        tooltip: 'Masuk dengan Google',
-                        onPressed: _sedangMasuk
-                            ? null
-                            : () => _loginSosial(ProviderSosial.google),
-                        child: const SocialLogoBox(
-                          brand: SocialBrand.google,
-                          size: 18,
-                        ),
-                      ),
-                      TombolSosialIkon(
-                        tooltip: 'Masuk dengan Facebook',
-                        onPressed: _sedangMasuk
-                            ? null
-                            : () => _loginSosial(ProviderSosial.facebook),
-                        background: AppColors.facebook,
-                        border: Colors.transparent,
-                        child: const SocialLogoBox(
-                          brand: SocialBrand.facebook,
-                          size: 18,
-                          color: Colors.white,
-                        ),
-                      ),
-                      TombolSosialIkon(
-                        tooltip: 'Masuk dengan X',
-                        onPressed: _sedangMasuk
-                            ? null
-                            : () => _loginSosial(ProviderSosial.x),
-                        background: AppColors.xBlack,
-                        border: Colors.transparent,
-                        child: const SocialLogoBox(
-                          brand: SocialBrand.x,
-                          size: 18,
-                          color: Colors.white,
-                        ),
-                      ),
-                      if (Theme.of(context).platform == TargetPlatform.iOS)
-                        TombolSosialIkon(
-                          tooltip: 'Masuk dengan Apple',
-                          onPressed: _sedangMasuk
-                              ? null
-                              : () => _loginSosial(ProviderSosial.apple),
-                          background: AppColors.xBlack,
-                          border: Colors.transparent,
-                          child: const SocialLogoBox(
-                            brand: SocialBrand.apple,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  OutlinedButton.icon(
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // 8. Divider putus-putus "atau masuk dengan".
+            _DividerPutusPutus(
+              label: 'atau masuk dengan',
+              color: gelap ? AppColors.darkTextSecondary : teksRedup,
+            ),
+
+            const SizedBox(height: 16),
+
+            // 9. Tombol sosial seragam: putih, border lavender, Expanded.
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _TombolSosial(
+                    tooltip: 'Masuk dengan Google',
                     onPressed: _sedangMasuk
                         ? null
-                        : () =>
-                              Navigator.of(context)
-                                  .pushReplacementNamed(AppRoutes.register),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: const Text('Buat akun baru'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: warnaTeks,
-                      minimumSize: const Size.fromHeight(50),
-                      side: BorderSide(
-                        color: AppColors.coral.withValues(alpha: 0.35),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        : () => _loginSosial(ProviderSosial.google),
+                    child: const SocialLogoBox(
+                      brand: SocialBrand.google,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _TombolSosial(
+                    tooltip: 'Masuk dengan Facebook',
+                    onPressed: _sedangMasuk
+                        ? null
+                        : () => _loginSosial(ProviderSosial.facebook),
+                    child: const SocialLogoBox(
+                      brand: SocialBrand.facebook,
+                      size: 20,
+                      color: AppColors.facebook,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _TombolSosial(
+                    tooltip: 'Masuk dengan X',
+                    onPressed: _sedangMasuk
+                        ? null
+                        : () => _loginSosial(ProviderSosial.x),
+                    child: const SocialLogoBox(
+                      brand: SocialBrand.x,
+                      size: 18,
+                      color: AppColors.xBlack,
+                    ),
+                  ),
+                ),
+                if (Theme.of(context).platform ==
+                    TargetPlatform.iOS) ...<Widget>[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _TombolSosial(
+                      tooltip: 'Masuk dengan Apple',
+                      onPressed: _sedangMasuk
+                          ? null
+                          : () => _loginSosial(ProviderSosial.apple),
+                      child: const SocialLogoBox(
+                        brand: SocialBrand.apple,
+                        size: 20,
+                        color: AppColors.xBlack,
                       ),
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 18),
-            Text(
-              'KosFinder • Temukan kos yang pas untukmu',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: gelap ? AppColors.darkTextMuted : AppColors.textMuted,
+
+            const SizedBox(height: 20),
+
+            // Tombol "Buat akun baru": outline indigo, teks navy.
+            SizedBox(
+              height: 48,
+              child: OutlinedButton(
+                onPressed: _sedangMasuk ? null : _keDaftar,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  backgroundColor: Colors.transparent,
+                  side: BorderSide(
+                    color: AppColors.secondary.withValues(alpha: 0.55),
+                    width: 1.2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  'Buat akun baru',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: gelap ? AppColors.accent : AppColors.primary,
+                  ),
+                ),
               ),
             ),
           ],
@@ -517,117 +644,91 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _HeaderLogin extends StatelessWidget {
-  const _HeaderLogin({required this.gelap});
+/// Baris "Ingat saya": kotak centang indigo + label yang bisa diklik.
+class _IngatSaya extends StatelessWidget {
+  const _IngatSaya({
+    required this.nilai,
+    required this.warnaTeks,
+    required this.onChanged,
+  });
 
-  final bool gelap;
+  final bool nilai;
+  final Color warnaTeks;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final Color teks = gelap ? AppColors.darkText : AppColors.textDark;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          right: -18,
-          top: -28,
-          child: Container(
-            width: 112,
-            height: 112,
-            decoration: BoxDecoration(
-              color: AppColors.coral.withValues(alpha: gelap ? 0.16 : 0.12),
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-        Positioned(
-          right: 18,
-          bottom: 20,
-          child: Icon(
-            Icons.location_on_rounded,
-            size: 42,
-            color: AppColors.maroon.withValues(alpha: gelap ? 0.45 : 0.18),
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const BrandLogo(size: 52),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    AppConfig.appName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: teks,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
-                    ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => onChanged(!nilai),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: Transform.scale(
+                scale: 0.85,
+                child: Checkbox(
+                  value: nilai,
+                  activeColor: AppColors.secondary,
+                  side: BorderSide(
+                    color: warnaTeks.withValues(alpha: 0.5),
+                    width: 1.5,
                   ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  onChanged: (bool? v) => onChanged(v ?? false),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Selamat datang kembali',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: teks,
-                fontWeight: FontWeight.w700,
-                height: 1.15,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Masuk dan lanjutkan pencarian kosmu.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: gelap ? AppColors.darkTextMuted : AppColors.textMuted,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Ingat saya',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: warnaTeks),
               ),
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
 
+/// Label kecil di atas field isian.
 class _LabelInput extends StatelessWidget {
-  const _LabelInput({required this.label, required this.child, this.action});
+  const _LabelInput({
+    required this.label,
+    required this.child,
+    required this.warnaLabel,
+  });
 
   final String label;
   final Widget child;
-
-  /// Aksi opsional yang menempel di pojok kanan baris label.
-  final Widget? action;
+  final Color warnaLabel;
 
   @override
   Widget build(BuildContext context) {
-    final bool gelap = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+      children: <Widget>[
         Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 7, right: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: gelap
-                        ? AppColors.darkTextMuted
-                        : AppColors.textMuted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (action != null) Flexible(child: action!),
-            ],
+          padding: const EdgeInsets.only(left: 2, bottom: 7),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: warnaLabel,
+            ),
           ),
         ),
         child,
@@ -636,50 +737,166 @@ class _LabelInput extends StatelessWidget {
   }
 }
 
-/// Kolom isian login dengan gaya tenang: latar abu sangat muda, garis halus,
-/// dan sudut membulat. Dibungkus agar warna tetap sama di tema terang/gelap.
-class _BidangLogin extends StatelessWidget {
-  const _BidangLogin({required this.field});
+/// Tombol sosial seragam: tinggi 48, radius 12, putih, border lavender.
+class _TombolSosial extends StatelessWidget {
+  const _TombolSosial({
+    required this.tooltip,
+    required this.onPressed,
+    required this.child,
+  });
 
-  final Widget field;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final bool gelap = Theme.of(context).brightness == Brightness.dark;
-    const BorderRadius radius = BorderRadius.all(
-      Radius.circular(AppTheme.radiusMedium),
-    );
 
-    return Theme(
-      data: Theme.of(context).copyWith(
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: gelap ? AppColors.darkSurface : const Color(0xFFF8F5F5),
-          hintStyle: const TextStyle(color: AppColors.textMuted),
-          prefixIconColor: AppColors.textMuted,
-          suffixIconColor: AppColors.textMuted,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 18,
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        height: 48,
+        child: OutlinedButton(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            padding: EdgeInsets.zero,
+            backgroundColor: gelap
+                ? AppColors.darkSurfaceAlt
+                : AppColors.surface,
+            side: BorderSide(
+              color: gelap ? AppColors.darkBorder : AppColors.border,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            minimumSize: const Size(0, 48),
           ),
-          border: _garis(Colors.transparent, radius),
-          enabledBorder: _garis(
-            (gelap ? Colors.white : AppColors.textDark).withValues(alpha: 0.08),
-            radius,
-          ),
-          focusedBorder: _garis(AppColors.coral, radius),
-          errorBorder: _garis(AppColors.danger, radius),
-          focusedErrorBorder: _garis(AppColors.danger, radius),
+          child: Center(child: child),
         ),
       ),
-      child: field,
     );
   }
+}
 
-  static OutlineInputBorder _garis(Color warna, BorderRadius radius) {
-    return OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: warna, width: 1.2),
+/// Divider putus-putus dengan label di tengah.
+///
+/// Garis digambar dengan [CustomPainter] sederhana supaya tidak perlu
+/// package tambahan.
+class _DividerPutusPutus extends StatelessWidget {
+  const _DividerPutusPutus({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color garis = color.withValues(alpha: 0.32);
+
+    return Row(
+      children: <Widget>[
+        Expanded(child: CustomPaint(painter: _GarisPutus(garis))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: color),
+          ),
+        ),
+        Expanded(child: CustomPaint(painter: _GarisPutus(garis))),
+      ],
+    );
+  }
+}
+
+/// Garis horizontal putus-putus.
+class _GarisPutus extends CustomPainter {
+  const _GarisPutus(this.warna);
+
+  final Color warna;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double dash = 4;
+    const double gap = 4;
+    final Paint cat = Paint()
+      ..color = warna
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+
+    final double y = size.height / 2;
+    double x = 0;
+    while (x < size.width) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset((x + dash).clamp(0, size.width), y),
+        cat,
+      );
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GarisPutus oldDelegate) => oldDelegate.warna != warna;
+}
+
+/// Blob gradient lavender–indigo yang sangat halus di pojok atas/latar.
+class _DekorasiLatar extends StatelessWidget {
+  const _DekorasiLatar();
+
+  @override
+  Widget build(BuildContext context) {
+    final bool gelap = Theme.of(context).brightness == Brightness.dark;
+
+    return IgnorePointer(
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            top: -110,
+            right: -80,
+            child: _Blob(
+              size: 280,
+              colors: <Color>[
+                AppColors.accent.withValues(alpha: gelap ? 0.16 : 0.55),
+                AppColors.secondary.withValues(alpha: gelap ? 0.10 : 0.14),
+              ],
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            left: -100,
+            child: _Blob(
+              size: 300,
+              colors: <Color>[
+                AppColors.secondary.withValues(alpha: gelap ? 0.12 : 0.12),
+                AppColors.accent.withValues(alpha: gelap ? 0.10 : 0.38),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lingkaran gradient dengan tepi lembut.
+class _Blob extends StatelessWidget {
+  const _Blob({required this.size, required this.colors});
+
+  final double size;
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(colors: colors),
+      ),
     );
   }
 }

@@ -13,7 +13,7 @@ class TombolSosialIkon extends StatelessWidget {
     required this.child,
     this.background,
     this.border,
-    this.size = 35,
+    this.size = 38,
   });
 
   final String tooltip;
@@ -27,7 +27,7 @@ class TombolSosialIkon extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool gelap = Theme.of(context).brightness == Brightness.dark;
     final Color bg =
-        background ?? (gelap ? AppColors.darkSurfaceAlt : Colors.white);
+        background ?? (gelap ? AppColors.darkSurfaceAlt : AppColors.onPrimary);
 
     return Tooltip(
       message: tooltip,
@@ -49,11 +49,7 @@ class TombolSosialIkon extends StatelessWidget {
                 child: Ink(
                   decoration: ShapeDecoration(
                     shape: CircleBorder(
-                      side: BorderSide(
-                        color:
-                            border ??
-                            Colors.black.withValues(alpha: gelap ? 0.25 : 0.09),
-                      ),
+                      side: BorderSide(color: border ?? AppColors.border),
                     ),
                   ),
                   child: Center(child: child),

@@ -86,14 +86,14 @@ class _FilterScreenState extends State<FilterScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.pinkLighter,
+                color: AppColors.accentSoft,
                 borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.auto_awesome_rounded,
-                    color: AppColors.coral,
+                    color: AppColors.secondary,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -185,7 +185,7 @@ class _FilterScreenState extends State<FilterScreen> {
               'Filter terakhir disimpan otomatis di perangkat.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: AppColors.textMuted),
+                  ?.copyWith(color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -215,13 +215,15 @@ class _JudulBagian extends StatelessWidget {
           height: 26,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: AppColors.coral,
+            color: AppColors.secondary,
             shape: BoxShape.circle,
           ),
           child: Text(
             nomor,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -240,7 +242,7 @@ class _JudulBagian extends StatelessWidget {
             textAlign: TextAlign.end,
             maxLines: 2,
             style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: AppColors.textMuted),
+                ?.copyWith(color: AppColors.textSecondary),
           ),
         ),
       ],

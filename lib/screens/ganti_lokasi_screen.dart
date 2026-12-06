@@ -145,7 +145,7 @@ class _GantiLokasiScreenState extends State<GantiLokasiScreen> {
                 'Lokasi ini dipakai sebagai patokan "Kos Terdekat dari '
                 'Kampus" dan pencarian di Beranda.',
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textMuted),
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -229,7 +229,7 @@ class _GantiLokasiScreenState extends State<GantiLokasiScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: titik == null
-                      ? AppColors.pinkLighter
+                      ? AppColors.accentSoft
                       : AppColors.success.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
                 ),
@@ -241,7 +241,7 @@ class _GantiLokasiScreenState extends State<GantiLokasiScreen> {
                           : Icons.my_location_rounded,
                       size: 18,
                       color: titik == null
-                          ? AppColors.coralDark
+                          ? AppColors.primary
                           : AppColors.success,
                     ),
                     const SizedBox(width: 8),

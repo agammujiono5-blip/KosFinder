@@ -18,6 +18,7 @@ class PrefsService {
   static const String _keyEmail = 'email_ingat';
   static const String _keyOnboarding = 'onboarding_selesai';
   static const String _keyLokasi = 'lokasi_kampus';
+  static const String _keyFavoritUid = 'favorit_uid';
 
   SharedPreferences? _prefs;
 
@@ -74,6 +75,17 @@ class PrefsService {
 
   Future<void> hapusLokasiKampus() async {
     await _prefs?.remove(_keyLokasi);
+  }
+
+  /// UID pemilik cache favorit di sqflite. Dipakai untuk mendeteksi
+  /// pergantian akun sehingga favorit akun lama tidak bocor ke akun baru.
+  String? get favoritUid {
+    final String? uid = _prefs?.getString(_keyFavoritUid);
+    return (uid == null || uid.isEmpty) ? null : uid;
+  }
+
+  Future<void> simpanFavoritUid(String uid) async {
+    await _prefs?.setString(_keyFavoritUid, uid);
   }
 
   /// Menghapus seluruh pengaturan (dipakai saat logout penuh).

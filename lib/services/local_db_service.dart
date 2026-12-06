@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../models/booking.dart';
 import '../models/kos.dart';
 
 /// Cache lokal memakai sqflite (Job 10).
@@ -21,7 +22,8 @@ class LocalDbService {
   ///          tak lagi dipakai model) benar-benar hilang. SQLite tidak bisa
   ///          `DROP COLUMN` pada kolom NOT NULL di semua versi, jadi tabel
   ///          dibuat ulang lalu datanya disalin.
-  static const int _versiDb = 3;
+  /// Versi 4: menambah tabel `bookings` (cache pemesanan kos).
+  static const int _versiDb = 4;
 
   /// DDL tabel `kos` versi terbaru.
   static const String _buatTabelKos = '''
@@ -38,6 +40,23 @@ class LocalDbService {
       telepon TEXT NOT NULL DEFAULT '',
       maps_url TEXT NOT NULL DEFAULT '',
       owner_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )
+  ''';
+
+  /// DDL tabel `bookings` (versi 4).
+  static const String _buatTabelBookings = '''
+    CREATE TABLE bookings (
+      id TEXT PRIMARY KEY,
+      uid TEXT NOT NULL,
+      kos_id TEXT NOT NULL,
+      nama_kos TEXT NOT NULL,
+      kamar TEXT NOT NULL,
+      tanggal_masuk INTEGER NOT NULL,
+      durasi_bulan INTEGER NOT NULL,
+      harga_per_bulan INTEGER NOT NULL,
+      catatan TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL,
       created_at INTEGER NOT NULL
     )
   ''';
@@ -61,6 +80,7 @@ class LocalDbService {
             dibuat INTEGER NOT NULL
           )
         ''');
+        await db.execute(_buatTabelBookings);
       },
       // Migrasi database lama di perangkat pengguna tanpa menghapus cache.
       onUpgrade: (Database db, int lama, int baru) async {
@@ -99,6 +119,9 @@ class LocalDbService {
           ''');
           await db.execute('DROP TABLE kos_lama');
         }
+        if (lama < 4) {
+          await db.execute(_buatTabelBookings);
+        }
       },
     );
     return _db!;
@@ -130,21 +153,6 @@ class LocalDbService {
       }
       await batch.commit(noResult: true);
     });
-  }
-
-  /// Menyimpan/memperbarui satu kos (dipakai setelah tambah/ubah).
-  Future<void> simpanSatuKos(Kos kos) async {
-    final Database db = await _database;
-    await db.insert(
-      'kos',
-      kos.toDbMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  Future<void> hapusKos(String id) async {
-    final Database db = await _database;
-    await db.delete('kos', where: 'id = ?', whereArgs: <Object>[id]);
   }
 
   /// Membaca cache. Mengembalikan list kosong jika belum pernah sinkron.
@@ -195,11 +203,60 @@ class LocalDbService {
     }
   }
 
+  /// Menyalin seluruh daftar booking ke cache (replace semua).
+  Future<void> simpanDaftarBooking(List<Booking> daftar) async {
+    final Database db = await _database;
+    await db.transaction((Transaction tx) async {
+      await tx.delete('bookings');
+      final Batch batch = tx.batch();
+      for (final Booking booking in daftar) {
+        batch.insert(
+          'bookings',
+          booking.toDbMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Membaca cache booking. List kosong jika belum pernah sinkron.
+  Future<List<Booking>> bacaDaftarBooking() async {
+    try {
+      final Database db = await _database;
+      final List<Map<String, Object?>> baris = await db.query(
+        'bookings',
+        orderBy: 'created_at DESC',
+      );
+      return baris.map(Booking.fromDbMap).toList(growable: false);
+    } catch (error) {
+      debugPrint('Gagal membaca cache booking: $error');
+      return const <Booking>[];
+    }
+  }
+
+  /// Menyimpan/memperbarui satu booking (dipakai setelah tambah/ubah).
+  Future<void> simpanSatuBooking(Booking booking) async {
+    final Database db = await _database;
+    await db.insert(
+      'bookings',
+      booking.toDbMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Menghapus satu booking dari cache.
+  Future<void> hapusBooking(String id) async {
+    final Database db = await _database;
+    await db.delete('bookings', where: 'id = ?', whereArgs: <Object>[id]);
+  }
+
   /// Menghapus semua cache (dipakai saat logout agar data pemilik lama
   /// tidak terbaca oleh pengguna berikutnya).
   Future<void> bersihkan() async {
     final Database db = await _database;
     await db.delete('kos');
     await db.delete('favorites');
+    await db.delete('bookings');
   }
 }

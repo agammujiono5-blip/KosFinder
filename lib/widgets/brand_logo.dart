@@ -10,8 +10,8 @@ class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
     this.size = 96,
-    this.background = AppColors.white,
-    this.foreground = AppColors.coral,
+    this.background = AppColors.surface,
+    this.foreground = AppColors.secondary,
     this.shadow = true,
   });
 
@@ -50,12 +50,12 @@ class BrandLogo extends StatelessWidget {
                 width: badgeSize,
                 height: badgeSize,
                 decoration: const BoxDecoration(
-                  color: AppColors.maroon,
+                  color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.location_on_rounded,
-                  color: AppColors.white,
+                  color: AppColors.surface,
                   size: badgeSize * 0.68,
                 ),
               ),

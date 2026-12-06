@@ -42,19 +42,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       icon: Icons.travel_explore_rounded,
       title: 'Temukan kos dekat kampus dengan mudah',
       description: 'Lihat daftar kos di sekitar UNY lengkap dengan harga dan fasilitasnya.',
-      warna: AppColors.coral,
+      warna: AppColors.secondary,
     ),
     OnboardingItem(
       icon: Icons.tune_rounded,
       title: 'Saring sesuai budget dan fasilitas',
       description: 'Atur rentang harga, pilih WiFi, AC, kamar mandi dalam, parkir, atau dapur.',
-      warna: AppColors.maroon,
+      warna: AppColors.primary,
     ),
     OnboardingItem(
       icon: Icons.favorite_rounded,
       title: 'Simpan favorit dan buka lokasinya',
       description: 'Tandai kos pilihanmu, lalu buka peta atau bagikan ke teman dengan satu ketukan.',
-      warna: AppColors.coralDark,
+      warna: AppColors.primary,
     ),
   ];
 
@@ -137,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: aktif ? 26 : 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: aktif ? AppColors.coral : AppColors.pinkSoft,
+                          color: aktif ? AppColors.secondary : AppColors.accent,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       );
@@ -189,7 +189,7 @@ class _OnboardingSlide extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: AppTheme.softShadow,
                 ),
-                child: Icon(item.icon, size: 72, color: AppColors.white),
+                child: Icon(item.icon, size: 72, color: AppColors.surface),
               ),
             ),
           ),
@@ -205,7 +205,7 @@ class _OnboardingSlide extends StatelessWidget {
             item.description,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textMuted, height: 1.5),
+                ?.copyWith(color: AppColors.textSecondary, height: 1.5),
           ),
         ],
       ),

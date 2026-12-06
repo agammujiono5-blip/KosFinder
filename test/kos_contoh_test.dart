@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosfinder/models/kos.dart';
-import 'package:kosfinder/services/kos_service.dart';
+import 'package:kosfinder/providers/kos_provider.dart';
 import 'package:kosfinder/utils/kos_contoh.dart';
 import 'package:kosfinder/utils/lokasi_maps.dart';
 
@@ -24,7 +24,7 @@ void main() {
     });
 
     test('nomor telepon yang tersedia valid untuk Telepon/WhatsApp', () {
-      final List<Kos> contoh = KosService.daftarKosContoh(ownerId: 'uid-test');
+      final List<Kos> contoh = KosProvider.dataContohLokal();
 
       expect(contoh, hasLength(8));
       final List<Kos> berNomor = contoh
@@ -46,7 +46,7 @@ void main() {
     });
 
     test('tautan pin untuk membuka Maps dari data kos bisa dibaca ulang', () {
-      for (final Kos kos in KosService.daftarKosContoh(ownerId: 'x')) {
+      for (final Kos kos in KosProvider.dataContohLokal()) {
         final String tautan = LokasiMaps.tautanPin(
           kos.lat,
           kos.lng,

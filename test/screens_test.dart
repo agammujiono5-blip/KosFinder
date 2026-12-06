@@ -98,7 +98,9 @@ void main() {
 
     // Ukuran layar uji (800x600) lebih pendek dari halaman login di HP;
     // gulir dulu agar tombol terlihat, seperti pengguna sungguhan.
-    final Finder tombol = find.widgetWithText(FilledButton, 'Masuk');
+    // Tombol "Masuk" kini bergradasi (InkWell di dalam DecoratedBox),
+    // bukan FilledButton, jadi dicari lewat teksnya.
+    final Finder tombol = find.text('Masuk');
     // Masukkan & hapus satu karakter dulu: validasi hanya berlaku untuk
     // field yang pernah diubah (autovalidateMode.onUserInteraction).
     final Finder email = find.byType(TextFormField).first;

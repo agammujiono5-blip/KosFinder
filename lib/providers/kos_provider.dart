@@ -166,7 +166,7 @@ class KosProvider extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------
-  // CRUD
+  // Pencarian & data contoh
   // ---------------------------------------------------------------------
 
   Kos? cariBerdasarkanId(String id) {
@@ -176,47 +176,19 @@ class KosProvider extends ChangeNotifier {
     return null;
   }
 
-  /// Menambah kos lalu memperbarui daftar & cache.
-  ///
-  /// Melempar error agar Form dapat menampilkan SnackBar; Provider tidak
-  /// menelan exception pada operasi tulis.
-  Future<Kos> tambah(Kos kos) async {
-    final Kos tersimpan = await _service.tambah(kos);
-    _semua = <Kos>[tersimpan, ..._semua];
-    await _localDb.simpanSatuKos(tersimpan);
-    notifyListeners();
-    return tersimpan;
-  }
-
-  Future<void> ubah(Kos kos) async {
-    await _service.ubah(kos);
-    _semua = _semua
-        .map((Kos item) => item.id == kos.id ? kos : item)
-        .toList(growable: false);
-    await _localDb.simpanSatuKos(kos);
-    notifyListeners();
-  }
-
-  Future<void> hapus(String id) async {
-    await _service.hapus(id);
-    _semua = _semua.where((Kos kos) => kos.id != id).toList(growable: false);
-    await _localDb.hapusKos(id);
-    notifyListeners();
-  }
-
   /// Delapan kos contoh untuk mode tanpa Firebase.
   static List<Kos> dataContohLokal() =>
       KosContoh.daftar.map(Kos.fromDbMap).toList(growable: false);
 
-  /// Kos milik pengguna yang sedang login.
-  List<Kos> milik(String ownerId) =>
-      _semua.where((Kos kos) => kos.ownerId == ownerId).toList(growable: false);
-
-  /// Menyalin 8 kos contoh ke Firestore. Mengembalikan jumlah yang disisipkan.
-  Future<int> seedDataContoh(String ownerId) async {
-    final int jumlah = await _service.seedDataContoh(ownerId: ownerId);
-    if (jumlah > 0) await muatUlang();
-    return jumlah;
+  /// Mengisi daftar dengan data contoh di memori saja (tanpa menulis ke
+  /// Firestore), supaya demo tetap bisa berjalan saat database kosong.
+  Future<void> muatDataContoh() async {
+    _semua = dataContohLokal();
+    _dariCache = true;
+    _pesanError = null;
+    _memuat = false;
+    notifyListeners();
+    await _localDb.simpanDaftarKos(_semua);
   }
 
   @override

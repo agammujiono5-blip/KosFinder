@@ -36,6 +36,15 @@ class AuthProvider extends ChangeNotifier {
   bool _sedangProses = false;
   String? _pesanError;
 
+  /// UID dari sesi Firebase Auth, disimpan terpisah dari [_profil].
+  ///
+  /// Penting: uid harus tersedia segera setelah sesi terbentuk, **tanpa**
+  /// menunggu dokumen profil di Firestore selesai dibaca. Dulu `uid` hanya
+  /// diambil dari `_profil`, sehingga saat jaringan lambat / pembacaan
+  /// profil gagal sementara pengguna sebenarnya sudah login, fitur yang
+  /// bergantung pada uid (booking, favorit) mengira pengguna belum masuk.
+  String? _uid;
+
   AuthStatus get status => _status;
   UserProfile? get profil => _profil;
   bool get sedangProses => _sedangProses;
@@ -43,7 +52,7 @@ class AuthProvider extends ChangeNotifier {
   bool get sudahLogin => _status == AuthStatus.login;
 
   /// ID pemilik untuk data kos. Null jika belum login.
-  String? get uid => _profil?.uid;
+  String? get uid => _uid ?? _profil?.uid;
 
   /// Memantau perubahan sesi Firebase.
   ///
@@ -59,10 +68,15 @@ class AuthProvider extends ChangeNotifier {
     _langganan = _service.statusStream.listen((User? user) async {
       if (user == null) {
         _profil = null;
+        _uid = null;
         _setStatus(AuthStatus.belumLogin);
         return;
       }
 
+      // Tetapkan uid + status login lebih dulu agar fitur lain (booking,
+      // favorit) langsung mengenali sesi, lalu muat profil di Firestore.
+      _uid = user.uid;
+      _setStatus(AuthStatus.login);
       await _muatProfil(user.uid);
     });
 
@@ -75,16 +89,19 @@ class AuthProvider extends ChangeNotifier {
       _setStatus(AuthStatus.belumLogin);
       return;
     }
+    _uid = user.uid;
     await _muatProfil(user.uid);
   }
 
   Future<void> _muatProfil(String uid) async {
+    _uid = uid;
     try {
       _profil = await _service.ambilProfil(uid);
     } catch (error) {
       // Profil gagal dibaca bukan alasan untuk menendang pengguna keluar;
       // data penting (email) tetap bisa diambil dari Auth.
       debugPrint('Gagal memuat profil: $error');
+      _ulasErrorProfil(error);
       _profil ??= UserProfile(
         uid: uid,
         nama: '',
@@ -94,6 +111,24 @@ class AuthProvider extends ChangeNotifier {
       );
     }
     _setStatus(AuthStatus.login);
+  }
+
+  /// Menetapkan sesi login untuk pengujian tanpa Firebase.
+  ///
+  /// Meniru urutan yang sama dengan `login()`/`register()`: uid sesi dipakai
+  /// lebih dulu, lalu profil dimuat. Dipakai untuk memastikan `uid` tetap
+  /// terisi walau Firestore menolak/menggantung.
+  @visibleForTesting
+  Future<void> muatSesiUntukUji(String uid) => _muatProfil(uid);
+
+  /// Bila profil gagal dibaca karena aturan Firestore, tampilkan pesan agar
+  /// mudah didiagnosis (dulu hanya tercatat di debug log).
+  void _ulasErrorProfil(Object error) {
+    if (error is FirebaseException && error.code == 'permission-denied') {
+      _pesanError =
+          'Profil tidak dapat dibaca: akses Firestore ditolak. Pastikan '
+          'aturan keamanan firestore.rules sudah di-deploy.';
+    }
   }
 
   Future<bool> register({
@@ -140,6 +175,7 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('Logout Firebase gagal: $error');
     }
     _profil = null;
+    _uid = null;
     _setStatus(AuthStatus.belumLogin);
 
     // Cache milik pengguna sebelumnya dihapus agar tidak terbaca lagi.

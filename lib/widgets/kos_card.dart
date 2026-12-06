@@ -53,7 +53,7 @@ class KosListItemCard extends StatelessWidget {
     final bool pink = variant == KosCardVariant.pink;
 
     return Material(
-      color: pink ? AppColors.pinkSoft.withValues(alpha: 0.55) : null,
+      color: pink ? AppColors.accent.withValues(alpha: 0.55) : null,
       borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -96,7 +96,7 @@ class KosListItemCard extends StatelessWidget {
                         const Icon(
                           Icons.location_on_outlined,
                           size: 14,
-                          color: AppColors.textMuted,
+                          color: AppColors.textSecondary,
                         ),
                         const SizedBox(width: 2),
                         Expanded(
@@ -105,7 +105,7 @@ class KosListItemCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: AppColors.textMuted),
+                                ?.copyWith(color: AppColors.textSecondary),
                           ),
                         ),
                       ],
@@ -121,7 +121,7 @@ class KosListItemCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
-                                  color: AppColors.coral,
+                                  color: AppColors.secondary,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -194,7 +194,7 @@ class KosThumbnail extends StatelessWidget {
 
   Widget _placeholder(BuildContext context, {bool loading = false}) {
     return Container(
-      color: AppColors.pinkLighter,
+      color: AppColors.accentSoft,
       alignment: Alignment.center,
       child: loading
           ? const SizedBox(
@@ -204,7 +204,7 @@ class KosThumbnail extends StatelessWidget {
             )
           : const Icon(
               Icons.holiday_village_rounded,
-              color: AppColors.coral,
+              color: AppColors.secondary,
               size: 32,
             ),
     );

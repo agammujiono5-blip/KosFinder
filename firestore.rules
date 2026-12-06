@@ -4,11 +4,13 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // ------------------------------------------------------------------
     // Koleksi `users` (profil pengguna)
-    // - Siapa pun yang sudah login boleh MEMBACA (daftar pemilik kos/kontak).
-    // - Hanya pemilik dokumen (uid == auth.uid) yang boleh mengubah/menghapus.
+    // - Setiap pengguna HANYA boleh membaca profilnya sendiri (email/kampus
+    //   adalah data pribadi). Aplikasi ini tidak menampilkan profil orang lain.
+    // - Hanya pemilik dokumen (uid == auth.uid) yang boleh membuat/mengubah/
+    //   menghapus.
     // ------------------------------------------------------------------
     match /users/{uid} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update, delete: if request.auth != null
                                     && request.auth.uid == uid;
     }
@@ -16,22 +18,33 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     // Koleksi `kos` (data kos)
     // - Semua pengguna login boleh membaca.
-    // - Pemilik (field ownerId == auth.uid) yang boleh mengubah/menghapus.
-    // - Dokumen baru wajib mencantumkan ownerId milik pembuat.
+    // - Data diisi pengelola lewat Firebase Console (aplikasi hanya membaca),
+    //   tetapi aturan tetap membatasi tulis ke pemilik dokumen.
+    // - Dokumen baru wajib berisi field yang dipakai UI dengan tipe benar,
+    //   agar tombol Telepon/Maps dan filter tidak menerima data rusak.
     // ------------------------------------------------------------------
     match /kos/{kosId} {
       allow read: if request.auth != null;
-      // `telepon` dan `mapsUrl` divalidasi agar data kontak hasil isian form
-      // selalu bertipe teks (tombol Telepon/WhatsApp membutuhkannya).
+
+      function dataValid() {
+        return request.resource.data.nama is string
+               && request.resource.data.nama.size() > 0
+               && request.resource.data.harga is int
+               && request.resource.data.harga >= 0
+               && request.resource.data.fasilitas is list
+               && request.resource.data.lat is number
+               && request.resource.data.lng is number
+               && request.resource.data.telepon is string
+               && request.resource.data.mapsUrl is string;
+      }
+
       allow create: if request.auth != null
                     && request.resource.data.ownerId == request.auth.uid
-                    && request.resource.data.telepon is string
-                    && request.resource.data.mapsUrl is string;
+                    && dataValid();
       allow update: if request.auth != null
                     && resource.data.ownerId == request.auth.uid
                     && request.resource.data.ownerId == resource.data.ownerId
-                    && request.resource.data.telepon is string
-                    && request.resource.data.mapsUrl is string;
+                    && dataValid();
       allow delete: if request.auth != null
                     && resource.data.ownerId == request.auth.uid;
     }
@@ -43,6 +56,37 @@ service cloud.firestore {
     match /users/{uid}/favorites/{kosId} {
       allow read, write: if request.auth != null
                          && request.auth.uid == uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Subkoleksi `users/{uid}/bookings/{bookingId}` (CRUD booking kos)
+    // - Setiap pengguna hanya bisa membuat/membaca/mengubah/menghapus
+    //   booking miliknya sendiri.
+    // - Field divalidasi agar data yang masuk konsisten dengan model.
+    // ------------------------------------------------------------------
+    match /users/{uid}/bookings/{bookingId} {
+      allow read, delete: if request.auth != null
+                          && request.auth.uid == uid;
+
+      function bookingValid() {
+        return request.resource.data.uid == request.auth.uid
+               && request.resource.data.kosId is string
+               && request.resource.data.namaKos is string
+               && request.resource.data.kamar is string
+               && request.resource.data.kamar.size() > 0
+               && request.resource.data.durasiBulan is int
+               && request.resource.data.durasiBulan >= 1
+               && request.resource.data.hargaPerBulan is int
+               && request.resource.data.hargaPerBulan >= 0
+               && request.resource.data.status in ['aktif', 'selesai', 'dibatalkan'];
+      }
+
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && bookingValid();
+      allow update: if request.auth != null
+                    && request.auth.uid == uid
+                    && bookingValid();
     }
 
     // Selain aturan di atas ditolak (aturan default Firestore).

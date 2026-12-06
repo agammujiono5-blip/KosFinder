@@ -64,8 +64,9 @@ class AuthScaffold extends StatelessWidget {
   // Gaya minimalis (Login)
   // ------------------------------------------------------------------
   Widget _minimalis(BuildContext context) {
-    final Color gelap = foregroundColor ?? AppColors.textDark;
-    final Color atas = backgroundColor ?? backgroundColorTop ?? AppColors.white;
+    final Color gelap = foregroundColor ?? AppColors.textPrimary;
+    final Color atas =
+        backgroundColor ?? backgroundColorTop ?? AppColors.surface;
     final Color bawah = backgroundColorBottom ?? atas;
 
     return Scaffold(
@@ -130,7 +131,7 @@ class AuthScaffold extends StatelessWidget {
   // ------------------------------------------------------------------
   Widget _kartu(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.coral,
+      backgroundColor: AppColors.secondary,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -163,12 +164,12 @@ class AuthScaffold extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(14),
                           decoration: const BoxDecoration(
-                            color: AppColors.white,
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.home_rounded,
-                            color: AppColors.coral,
+                            color: AppColors.secondary,
                             size: 30,
                           ),
                         ),
@@ -179,7 +180,7 @@ class AuthScaffold extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
-                              color: AppColors.white,
+                              color: AppColors.surface,
                               fontWeight: FontWeight.w700,
                             ),
                       ),
@@ -188,7 +189,7 @@ class AuthScaffold extends StatelessWidget {
                         AppConfig.tagline,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.white.withValues(alpha: 0.85),
+                          color: AppColors.surface.withValues(alpha: 0.85),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -200,7 +201,7 @@ class AuthScaffold extends StatelessWidget {
                           constraints.maxWidth < 360 ? 16 : 24,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.white,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(
                             AppTheme.radiusLarge,
                           ),
@@ -209,7 +210,7 @@ class AuthScaffold extends StatelessWidget {
                         child: DefaultTextStyle.merge(
                           // Kartu selalu putih, jadi teks wajib gelap
                           // meskipun aplikasi sedang memakai tema gelap.
-                          style: const TextStyle(color: AppColors.textDark),
+                          style: const TextStyle(color: AppColors.textPrimary),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -217,7 +218,7 @@ class AuthScaffold extends StatelessWidget {
                                 title,
                                 style: Theme.of(context).textTheme.titleLarge
                                     ?.copyWith(
-                                      color: AppColors.textDark,
+                                      color: AppColors.textPrimary,
                                       fontWeight: FontWeight.w700,
                                     ),
                               ),
@@ -225,7 +226,7 @@ class AuthScaffold extends StatelessWidget {
                               Text(
                                 subtitle,
                                 style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: AppColors.textMuted),
+                                    ?.copyWith(color: AppColors.textSecondary),
                               ),
                               const SizedBox(height: 20),
                               child,

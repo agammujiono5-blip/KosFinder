@@ -11,8 +11,8 @@ perangkat Android tersambung (`flutter devices` menampilkannya).
 
 ## 0. Persiapan
 
-1. Jalankan aplikasi (seed data contoh lewat tombol "Muat Data Contoh",
-   atau isi Firestore).
+1. Jalankan aplikasi lalu tekan tombol "Muat Data Contoh" di Beranda (data
+   contoh dimuat di perangkat), atau isi Firestore dari Console.
 2. Pastikan kos `seed-01` ada di daftar Beranda.
 3. Lihat log aplikasi di terminal `flutter run` untuk membaca pesan
    `[IntentService] ...` dan `[DeepLink] ...`.

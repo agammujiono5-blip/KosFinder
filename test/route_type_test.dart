@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:kosfinder/config/app_theme.dart';
 import 'package:kosfinder/models/geo_result.dart';
+import 'package:kosfinder/models/kos.dart';
 import 'package:kosfinder/models/kos_filter.dart';
+import 'package:kosfinder/providers/favorite_provider.dart';
 import 'package:kosfinder/providers/kos_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:kosfinder/routes.dart';
@@ -11,7 +14,8 @@ import 'package:kosfinder/routes.dart';
 ///
 /// Sebelumnya `_material` mengembalikan `MaterialPageRoute<dynamic>`, sehingga
 /// pushNamed bertipe `KosFilter` melempar TypeError (route dinamis tidak
-/// cocok dengan tipe yang diminta).
+/// cocok dengan tipe yang diminta). Hal yang sama berlaku untuk `/detail`
+/// yang dibuka dengan `pushNamed` biasa (= `push<Object>`).
 void main() {
   test('route filter bertipe KosFilter', () {
     final Route<dynamic>? route = AppRoutes.onGenerateRoute(
@@ -20,9 +24,8 @@ void main() {
     expect(route, isA<MaterialPageRoute<KosFilter?>>());
   });
 
-  test('route form, success, dan editProfile bertipe bool', () {
+  test('route success dan editProfile bertipe bool', () {
     for (final String nama in <String>[
-      AppRoutes.form,
       AppRoutes.success,
       AppRoutes.editProfile,
     ]) {
@@ -33,19 +36,40 @@ void main() {
     }
   });
 
+  test('route detail bertipe Object untuk pushNamed biasa', () {
+    final Kos kos = KosProvider.dataContohLokal().first;
+    final Route<dynamic>? route = AppRoutes.onGenerateRoute(
+      RouteSettings(name: AppRoutes.detail, arguments: kos),
+    );
+    expect(route, isA<MaterialPageRoute<Object?>>());
+  });
+
+  test('route form booking bertipe bool', () {
+    for (final Object? argumen in <Object?>[null, const BookingFormArgs()]) {
+      final Route<dynamic>? route = AppRoutes.onGenerateRoute(
+        RouteSettings(name: AppRoutes.bookingForm, arguments: argumen),
+      );
+      expect(route, isA<MaterialPageRoute<bool?>>());
+    }
+  });
+
+  test('route booking dan favorites bertipe Object untuk pushNamed biasa', () {
+    for (final String nama in <String>[
+      AppRoutes.booking,
+      AppRoutes.favorites,
+    ]) {
+      final Route<dynamic>? route = AppRoutes.onGenerateRoute(
+        RouteSettings(name: nama),
+      );
+      expect(route, isA<MaterialPageRoute<Object?>>(), reason: nama);
+    }
+  });
+
   test('route searchLocation bertipe GeoResult', () {
     final Route<dynamic>? route = AppRoutes.onGenerateRoute(
       const RouteSettings(name: AppRoutes.searchLocation),
     );
     expect(route, isA<MaterialPageRoute<GeoResult?>>());
-  });
-
-  test('alias material<T> mengikuti tipe yang diminta', () {
-    final Route<bool> route = AppRoutes.material<bool>(
-      const SizedBox(),
-      const RouteSettings(),
-    );
-    expect(route, isA<MaterialPageRoute<bool>>());
   });
 
   testWidgets('pushNamed<KosFilter> lalu pop(KosFilter) tidak melempar', (
@@ -96,28 +120,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pushNamed<bool> ke form lalu pop(true) mengembalikan true', (
+  testWidgets('pushNamed biasa ke detail tidak melempar error tipe', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    bool? hasil;
+    // Detail memformat tanggal dengan locale id_ID (sama seperti main()).
+    await initializeDateFormatting('id_ID');
+
+    final Kos kos = KosProvider.dataContohLokal().first;
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        onGenerateRoute: AppRoutes.onGenerateRoute,
-        home: Builder(
-          builder: (BuildContext context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () async {
-                  hasil = await Navigator.of(context)
-                      .pushNamed<bool>(AppRoutes.form);
-                },
-                child: const Text('tambah'),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<KosProvider>(create: (_) => KosProvider()),
+          ChangeNotifierProvider<FavoriteProvider>(
+            create: (_) => FavoriteProvider(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: Builder(
+            builder: (BuildContext context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () async {
+                    await Navigator.of(context)
+                        .pushNamed(AppRoutes.detail, arguments: kos);
+                  },
+                  child: const Text('buka detail'),
+                ),
               ),
             ),
           ),
@@ -125,14 +160,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('tambah'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tambah Kos'), findsOneWidget);
-
-    Navigator.of(tester.element(find.text('Tambah Kos'))).pop(true);
+    await tester.tap(find.text('buka detail'));
     await tester.pumpAndSettle();
 
-    expect(hasil, isTrue);
     expect(tester.takeException(), isNull);
+    expect(find.text(kos.nama), findsWidgets);
   });
 }

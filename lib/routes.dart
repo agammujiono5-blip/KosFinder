@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'models/booking.dart';
 import 'models/geo_result.dart';
 import 'models/kos.dart';
 import 'models/kos_filter.dart';
 import 'models/user_profile.dart';
+import 'screens/booking_form_screen.dart';
+import 'screens/booking_screen.dart';
 import 'screens/detail_from_link_screen.dart';
 import 'screens/detail_screen.dart';
 import 'screens/edit_profile_screen.dart';
@@ -11,9 +14,7 @@ import 'screens/favorites_screen.dart';
 import 'screens/filter_screen.dart';
 import 'screens/ganti_lokasi_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/kos_form_screen.dart';
 import 'screens/login_screen.dart';
-import 'screens/my_kos_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
@@ -33,9 +34,9 @@ class AppRoutes {
   static const String filter = '/filter';
   static const String detail = '/detail';
   static const String favorites = '/favorites';
-  static const String form = '/form';
   static const String searchLocation = '/search-location';
-  static const String myKos = '/my-kos';
+  static const String booking = '/booking';
+  static const String bookingForm = '/booking/form';
   static const String profile = '/profile';
   static const String editProfile = '/edit-profile';
   static const String detailFromLink = '/detail-from-link';
@@ -79,15 +80,21 @@ class AppRoutes {
           settings,
         );
 
-      case myKos:
-        return _material(const MyKosScreen(), settings);
+      case booking:
+        return _material(const BookingScreen(), settings);
 
-      case form:
-        // Argumen opsional: Kos yang akan diubah (null = tambah).
-        final Object? argForm = settings.arguments;
+      case bookingForm:
+        // Argumen opsional: BookingFormArgs (booking yang diubah / kos awal).
         // Tipe bool: pemanggil menunggu pushNamed<bool> (true = tersimpan).
+        final Object? argBooking = settings.arguments;
+        final BookingFormArgs argsBooking = argBooking is BookingFormArgs
+            ? argBooking
+            : const BookingFormArgs();
         return _material<bool>(
-          KosFormScreen(kos: argForm is Kos ? argForm : null),
+          BookingFormScreen(
+            booking: argsBooking.booking,
+            kosAwal: argsBooking.kos,
+          ),
           settings,
         );
 
@@ -122,9 +129,14 @@ class AppRoutes {
 
       case detail:
         // Argumen: objek Kos.
+        //
+        // Wajib `_material<Object>`: Detail dibuka dengan `pushNamed` biasa
+        // (tanpa parameter tipe), yang berarti `push<Object>`. Route
+        // `MaterialPageRoute<dynamic>` tidak cocok dengan `Route<Object>`
+        // sehingga akan melempar error tipe saat runtime.
         final Object? arg = settings.arguments;
         if (arg is! Kos) {
-          return _material(
+          return _material<Object>(
             const _PesanRoute(
               judul: 'Detail Kos',
               pesan: 'Data kos tidak ditemukan. Buka kos dari daftar Beranda.',
@@ -132,7 +144,7 @@ class AppRoutes {
             settings,
           );
         }
-        return _material(DetailScreen(kos: arg), settings);
+        return _material<Object>(DetailScreen(kos: arg), settings);
 
       case success:
         // Argumen: Map berisi 'tipe' dan data opsional.
@@ -168,14 +180,11 @@ class AppRoutes {
         );
 
       default:
-        // Route yang belum dibuat (form, search-location, my-kos) sementara
-        // memakai pesan yang jelas.
+        // Route yang tidak dikenal memakai pesan yang jelas.
         return _material(
           _PesanRoute(
             judul: 'Halaman belum tersedia',
-            pesan:
-                'Route "${settings.name}" akan dibuat pada tahap '
-                'berikutnya.',
+            pesan: 'Route "${settings.name}" tidak dikenal.',
           ),
           settings,
         );
@@ -191,19 +200,22 @@ class AppRoutes {
   /// "type … is not a subtype of …" karena route dinamis tidak cocok
   /// dengan tipe yang diminta.
   /// Karena itu tipe wajib diteruskan ke sini, sama dengan tipe pada
-  /// `pushNamed` saat route dibuka.
+  /// `pushNamed` saat route dibuka. Untuk route yang dibuka dengan
+  /// `pushNamed` biasa, wajib memakai `_material<Object>`.
   static Route<T> _material<T>(Widget page, RouteSettings settings) {
     return MaterialPageRoute<T>(builder: (_) => page, settings: settings);
   }
+}
 
-  /// Varian bertipe untuk route yang memakai `pushNamed<T>` dan
-  /// mengembalikan nilai lewat Navigator.pop.
-  static Route<T> materialRoute<T>(Widget page, RouteSettings settings) =>
-      _material<T>(page, settings);
+/// Argumen untuk route `/booking/form`.
+///
+/// Salah satu boleh null: tanpa keduanya berarti mode tambah tanpa kos
+/// terpilih; dengan [kos] berarti booking langsung dari Detail.
+class BookingFormArgs {
+  const BookingFormArgs({this.booking, this.kos});
 
-  // Alias kompatibilitas nama lama.
-  static Route<T> material<T>(Widget page, RouteSettings settings) =>
-      _material<T>(page, settings);
+  final Booking? booking;
+  final Kos? kos;
 }
 
 /// Halaman sederhana untuk route yang belum tersedia / argumen salah.

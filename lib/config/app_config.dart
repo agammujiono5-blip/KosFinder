@@ -154,11 +154,9 @@ class AppConfig {
   /// Service ID Sign in with Apple (bila memakai alur web di Android).
   static String get appleServiceId => _baca('APPLE_SERVICE_ID', '');
 
-  /// ID dokumen demo yang dipakai saat mode tanpa Firebase aktif.
-  static const String demoOwnerId = 'demo-owner';
-
   /// Nama koleksi Firestore (dipakai service, bukan UI).
   static const String usersCollection = 'users';
   static const String kosCollection = 'kos';
   static const String favoritesSubcollection = 'favorites';
+  static const String bookingsSubcollection = 'bookings';
 }
